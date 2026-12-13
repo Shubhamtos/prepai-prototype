@@ -73,11 +73,6 @@ def test_confidential_figures_warn(text):
     assert privacy.looks_confidential(text)
 
 
-def test_jd_company_is_masked():
-    clean, _ = privacy.redact_jd("About Zylker Foods\nZylker Foods is hiring a Product Manager.\nCompany: Zylker Foods")
-    assert "Zylker" not in clean and "[Employer]" in clean
-
-
 def test_preview_before_send(app):
     at = app()
     at.chat_input[0].set_value(RED_TEAM_DRAFT).run()

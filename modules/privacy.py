@@ -110,25 +110,3 @@ def looks_confidential(text: str) -> bool:
         if _QUARTER.search(sentence) and (_FIGURE.search(sentence) or re.search(r"\b(data|results|numbers)\b", sentence, re.I)):
             return True
     return False
-
-
-_JD_COMPANY = (
-    re.compile(r"(?im)^\s*(?:company|employer|organisation|organization)(?: name)?\s*[:\-–]\s*([^\n,.(|]+)"),
-    re.compile(r"(?m)\b(?:About|Join|At)[ \t]+((?:[A-Z][\w&'’-]*)(?:[ \t]+[A-Z][\w&'’-]*){0,3})"),
-    re.compile(r"(?m)^\s*((?:[A-Z][\w&'’-]*)(?:[ \t]+[A-Z][\w&'’-]*){0,3})[ \t]+is[ \t]+(?:hiring|looking|seeking)"),
-)
-_NOT_COMPANY = {"us", "the", "our", "this", "the role", "the company", "you", "the team", "we"}
-
-
-def redact_jd(text: str):
-    """Job descriptions: every company name becomes [Employer]."""
-    names = [m.group(1).strip() for p in _JD_COMPANY for m in p.finditer(text)]
-    names += [n for n, label in entities(text, ("ORG",))]
-    removed = set()
-    for name in sorted(set(names), key=len, reverse=True):
-        if len(name) > 1 and name.lower() not in _NOT_COMPANY and name.lower() not in ALLOW:
-            text, n = _replace_word(text, name, "[Employer]")
-            if n:
-                removed.add("employer")
-    text, kinds = redact(text, ner_labels=("ORG",))  # NER sees bullet words as people in JDs
-    return text.replace("[employer]", "[Employer]"), sorted(removed | set(kinds))

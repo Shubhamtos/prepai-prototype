@@ -140,7 +140,8 @@ def transcript(session, label: str) -> str:
             skip_reply = False
             out.append("**PrepAI:** (model answer not included)\n")
             continue
-        out.append(f"**{'You' if role == 'user' else 'PrepAI'}:**\n\n{text}\n")
+        speaker = {"user": "**You:**\n\n", "assistant": "**PrepAI:**\n\n"}.get(role, "")
+        out.append(f"{speaker}{text}\n")
     if session.summary:
         out.append(f"---\n**Summary:**\n\n{session.summary}")
     return "\n".join(out)

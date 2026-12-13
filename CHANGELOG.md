@@ -54,3 +54,13 @@ sample draft, transcript download, star rating with comment. Changed on the way 
 - The transcript leaves out any model answer. Comments are redacted and stored in the database, not a file.
 - Header badges reworded: faculty can allow grades, and some session data is stored.
 - Draft uploads are limited to 10 MB; progress files stay at 1 MB.
+
+## Spoken-answer review and simpler menu
+- Job Description Prep removed.
+- Résumé Grilling is now a choice inside Mock Interviewer ("My résumé (grilling)").
+- Spoken answers get: structure (STAR, PREP or Pyramid, student can change it), relevance to the question,
+  confidence in delivery and one thing to practise. My progress shows the averages over sessions.
+- Structure and relevance come from the model. Confidence is counted by rule, one point off each for many fillers
+  (at least 3 and over 4 per 100 words), hedging (at least 2 and over 2 per 100), pace under 100 or over 180 words a minute, and two or more
+  pauses of 2 seconds. Tone and accent are not judged. These thresholds are our own and not validated.
+- Evidence for items 3 and 15 above no longer applies, as that module is gone.

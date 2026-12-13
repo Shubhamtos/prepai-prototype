@@ -21,7 +21,9 @@ SCHEMA = {
             "required": ["session_id", "date", "module", "strong", "weak"],
             "properties": {"session_id": {"type": "string", "maxLength": 40},
                            "date": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
-                           "module": {"type": "string", "maxLength": 60}, "strong": _STRINGS, "weak": _STRINGS}}},
+                           "module": {"type": "string", "maxLength": 60}, "strong": _STRINGS, "weak": _STRINGS,
+                           "speaking": {"type": "object", "additionalProperties": False, "properties": {
+                               k: {"type": "number"} for k in ("answers", "structure", "relevance", "confidence")}}}}},
     },
 }
 
@@ -42,8 +44,16 @@ def student_id(pilot_code: str) -> str:
 
 def entry(session, module_label: str, strong: list, weak: list) -> dict:
     name = lambda codes: [f"{c} {session.rubric[c]}" for c in codes]
-    return {"session_id": session.session_id, "date": common.today(), "module": module_label,
-            "strong": name(strong), "weak": name(weak)}
+    row = {"session_id": session.session_id, "date": common.today(), "module": module_label,
+           "strong": name(strong), "weak": name(weak)}
+    spoken = getattr(session, "speaking", [])
+    if spoken:
+        row["speaking"] = {"answers": len(spoken)}
+        for measure in ("structure", "relevance", "confidence"):
+            values = [s[measure] for s in spoken if measure in s]
+            if values:
+                row["speaking"][measure] = round(sum(values) / len(values), 1)
+    return row
 
 
 def upsert(history: list, row: dict) -> list:

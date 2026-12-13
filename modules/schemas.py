@@ -100,6 +100,14 @@ class ModelAnswer(Strict):
         return v
 
 
-class JobProfile(Strict):
-    skills: list[str] = Field(description="abilities that can be tested in an interview")
-    requirements: list[str] = Field(description="eligibility: years of experience, degrees, certificates, location")
+class Part(Strict):
+    name: str
+    present: bool
+    evidence: str = Field("", description="the student's own words that show it, copied exactly, or empty")
+
+
+class SpeechReview(Strict):
+    parts: list[Part]
+    relevance: int = Field(ge=1, le=5)
+    relevance_reason: str
+    improve: str = Field(description="one thing to practise, without rewriting the answer")

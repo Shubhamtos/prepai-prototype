@@ -5,7 +5,7 @@ import uuid
 import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
-from modules import assessor, faculty, guard, job_prep, llm, mock_interviewer, policy, privacy, progress
+from modules import assessor, faculty, guard, llm, mock_interviewer, policy, privacy, progress
 from modules import project_storyteller, reports, ui, voice
 
 st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
@@ -23,19 +23,13 @@ MODULES = {
                             "Rehearse how you present your own work. The coach will not write the story for you.",
                             "Coaching notes"),
     "Mock Interviewer": (mock_interviewer, "Interview type", mock_interviewer.list_prompts,
-                         "A behavioural or role-specific mock interview.", "Coaching notes"),
-}
-# Modules that start from text the student pastes: label -> (builder, box label, intro)
-PASTE_MODULES = {
-    "Job Description Prep": (job_prep.build_jd_session, "Job description",
-                             "Paste a job description to get a mock interview built around that role."),
-    "Résumé Grilling": (job_prep.build_resume_session, "Résumé lines",
-                        "Paste your résumé lines and be questioned on each claim."),
+                         "A behavioural or role-specific mock interview, or questions on your own résumé.",
+                         "Coaching notes"),
 }
 STORED = ("**What is stored on the server:** date, module, case, a session id and a pseudonym; turn counts and "
           "rubric codes; the coach's short notes on gaps and unsupported claims; private interviewer notes; your "
           "reflection answers, star rating and comment. Practice scores and their reasons are kept against a fingerprint of the draft, so "
-          "the same draft scores the same. Those notes can paraphrase what you wrote.\n\n**Not stored:** your "
+          "the same draft scores the same. For spoken answers, only the ratings. Those notes can paraphrase what you wrote.\n\n**Not stored:** your "
           "drafts, messages, pasted text or recordings.")
 RETENTION = ("**Before you record.** The recording is sent to Google's Gemini service to be typed out, before "
              "any names can be removed, so do not say any. PrepAI does not save the recording; it stays in this "
@@ -45,6 +39,8 @@ RETENTION = ("**Before you record.** The recording is sent to Google's Gemini se
 
 
 def pretty(name: str) -> str:
+    if name == mock_interviewer.RESUME:
+        return "My résumé (grilling)"
     return name.replace("_", " ").capitalize()
 
 
@@ -79,23 +75,30 @@ def auto_end(key, session):
 
 def prepare(session):
     session.history, session.summary, session.pending, session.reflected = [], None, None, False
+    session.speaking = []
     session.last_active = session.started = time.time()
     return session
 
 
-def queue(session, text: str, note: str = ""):
+def queue(session, text: str, spoken: dict = None):
     """Holds the redacted text until the student has seen exactly what will be sent."""
     clean, removed = privacy.redact(text)
-    session.pending = {"raw": text, "clean": clean, "removed": removed, "note": note}
+    session.pending = {"raw": text, "clean": clean, "removed": removed, "spoken": spoken}
 
 
-def deliver(session, clean: str, note: str = "", own_work: bool = True):
+def deliver(session, clean: str, spoken: dict = None, own_work: bool = True):
+    question = next((text for role, text in reversed(session.history) if role == "assistant"), "")
+    counted = session.turn
     reply = ask_model(lambda: session.send(clean, own_work))
     if reply is None:
         return
     session.history += [("user", clean), ("assistant", reply)]
-    if note:
-        session.history.append(("assistant", note))
+    if spoken and session.turn > counted:  # not for a refused or failed message
+        with st.spinner("Reviewing how you answered..."):
+            text, scores = voice.review(question, clean, spoken["framework"], spoken["delivery"])
+        session.history.append(("review", text))
+        session.speaking.append(scores)
+        session.log("speaking", **scores)
     session.pending = None
     st.rerun()
 
@@ -115,11 +118,16 @@ def review(session):
             session.pending = None
             st.rerun()
         if send.button("Send this", type="primary"):
-            deliver(session, pending["clean"], pending["note"])
+            deliver(session, pending["clean"], pending["spoken"])
 
 
-def voice_answer(session):
-    with st.expander("Answer by voice"):
+def voice_answer(session, choice: str):
+    with st.expander("🎙️ Answer by voice"):
+        st.caption("After a spoken answer you get feedback on structure, relevance and confidence in delivery.")
+        names = list(voice.FRAMEWORKS)
+        framework = st.selectbox("Structure to check against", names,
+                                 index=names.index(voice.default_framework(session.module, choice)),
+                                 key=f"framework_{session.session_id}")
         st.markdown(RETENTION)
         if not st.checkbox("I have read this and agree to record", key="voice_ok"):
             return
@@ -133,31 +141,31 @@ def voice_answer(session):
         if not text:
             st.info("No speech was heard. Record again.")
             return
-        queue(session, text, voice.describe(voice.delivery(text, voice.seconds(data))))
+        measured = voice.delivery(text, voice.seconds(data), voice.long_pauses(data))
+        queue(session, text, {"framework": framework, "delivery": measured})
         st.rerun()
 
 
-def paste_screen(label: str, key):
-    builder, box_label, _ = PASTE_MODULES[label]
-    text = st.text_area(box_label, max_chars=6000, height=220, key=f"paste_{label}")
-    is_resume = label == "Résumé Grilling"
-    confirmed = not is_resume or st.checkbox("I have removed my name, contact details and employer names")
+def paste_screen(key):
+    """Résumé grilling starts from pasted lines, previewed before anything is sent."""
+    text = st.text_area("Résumé lines", max_chars=6000, height=220, key="paste_resume")
+    confirmed = st.checkbox("I have removed my name, contact details and employer names")
     if st.button("Start interview"):
         if len(text.strip()) < 40 or not confirmed:
             st.info("Paste at least a few lines" + ("." if confirmed else " and tick the box."))
         else:
-            redactor = privacy.redact if is_resume else privacy.redact_jd
-            st.session_state.paste_pending = {"raw": text, "clean": guard.strip_instructions(redactor(text)[0]), "label": label}
+            st.session_state.paste_pending = {"raw": text, "clean": guard.strip_instructions(privacy.redact(text)[0])}
     pending = st.session_state.paste_pending
-    if not pending or pending["label"] != label:
+    if not pending:
         return
-    if is_resume and privacy.looks_confidential(pending["raw"]):
+    if privacy.looks_confidential(pending["raw"]):
         st.warning(privacy.CONFIDENTIAL_WARNING)
     st.markdown("**The model will see:**")
     st.code(pending["clean"], language=None, wrap_lines=True)
     if not st.button("Send this", type="primary"):
         return
-    built = ask_model(lambda: builder(pending["clean"], student_id=st.session_state.student_id))
+    built = ask_model(lambda: mock_interviewer.build_resume_session(pending["clean"],
+                                                                    student_id=st.session_state.student_id))
     if built is None:
         return
     reply = ask_model(lambda: built.open(built.kickoff))
@@ -193,6 +201,10 @@ def show_progress():
     if weak:
         st.success(f"Practise next: {weak[0]['rubric point']} ({weak[0]['module']}).")
     st.table(rows)
+    spoken = [{"date": r["date"], "module": r["module"], **r["speaking"]} for r in history if r.get("speaking")]
+    if spoken:
+        st.subheader("Speaking, session by session (average out of 5)")
+        st.table(spoken)
     st.write(f"Sessions recorded: {len(history)}")
     st.download_button("Download progress file", progress.export(history, st.session_state.student_id),
                        "prepai_progress.json", "application/json")
@@ -230,7 +242,7 @@ if "faculty" in st.query_params:
     st.stop()
 
 with st.sidebar:
-    module_label = st.selectbox("Module", list(MODULES) + list(PASTE_MODULES) + [PROGRESS])
+    module_label = st.selectbox("Module", list(MODULES) + [PROGRESS])
 
 for old_key, old in st.session_state.sessions.items():
     if time.time() - old.last_active > IDLE_SECONDS:
@@ -239,16 +251,12 @@ for old_key, old in st.session_state.sessions.items():
 if module_label == PROGRESS:
     show_progress()
 else:
-    pasted = module_label in PASTE_MODULES
-    if pasted:
-        mod, choice, summary_heading = None, None, "Coaching notes"
-        intro = PASTE_MODULES[module_label][2]
-    else:
-        mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
+    mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
 
     with st.sidebar:
-        if not pasted:
-            choice = st.selectbox(picker, list_choices(), format_func=pretty)
+        choices = list_choices() + ([mock_interviewer.RESUME] if mod is mock_interviewer else [])
+        choice = st.selectbox(picker, choices, format_func=pretty)
+        pasted = choice == mock_interviewer.RESUME
         allowed = policy.ALLOWED[policy.effective_mode(choice)] if mod is case_coach else set()
         start = st.button("Start new session")
         end = st.button("End session")
@@ -263,12 +271,8 @@ else:
     if "model_answer" in allowed:
         st.warning("Faculty have allowed a model answer for this case. Do not submit it as your own work. "
                    "The session record will show that you used it.")
-    if module_label == "Job Description Prep":
-        st.caption("Paste the whole job description. The company name is replaced with [Employer] before the model "
-                   "sees it, and you check the result before sending. Leave your own details out.")
-    else:
-        st.caption("Do not type names of employers, clients or people. Names and employers are removed before the "
-                   "model sees your text, and you check the result first, but not every one can be caught.")
+    st.caption("Do not type names of employers, clients or people. Names and employers are removed before the "
+               "model sees your text, and you check the result first, but not every one can be caught.")
     if not privacy.ner_available():
         st.error("Name detection is not installed, so only patterns and the employer list are being removed.")
 
@@ -285,7 +289,7 @@ else:
         session = prepare(mod.build_session(choice, student_id=st.session_state.student_id))
         st.session_state.sessions[key] = session
     if session is None:
-        paste_screen(module_label, key)
+        paste_screen(key)
         st.stop()
     session.last_active = time.time()
 
@@ -294,14 +298,8 @@ else:
     left, right = st.columns([2.3, 1], gap="large")
 
     with left:
-        if getattr(session, "skills", None) or getattr(session, "requirements", None):
-            with st.expander("What this job asks for", expanded=True):
-                st.markdown("**Skills you will be interviewed on**\n" + "".join(f"\n- {s}" for s in session.skills))
-                if session.requirements:
-                    st.markdown("**Requirements (not tested)**\n" + "".join(f"\n- {r}" for r in session.requirements))
-
         # Interview-style modules open with a question; Case Coach waits for the student's draft.
-        if mod is not None and mod is not case_coach and not session.history and session.summary is None:
+        if mod is not case_coach and not session.history and session.summary is None:
             reply = ask_model(lambda: session.open(mod.KICKOFF))
             if reply is not None:
                 session.history.append(("assistant", reply))
@@ -319,8 +317,12 @@ else:
             sample.button("✨ Try a sample draft", on_click=lambda: st.session_state.update({box: ui.sample_draft(choice)}))
 
         for role, text in session.history:
-            with st.chat_message(role):
-                st.markdown(text)
+            if role == "review":  # folded away in the case interview, so it doesn't break the flow
+                with st.expander("🎙️ How that answer sounded", expanded=mod is not sim):
+                    st.markdown(text)
+            else:
+                with st.chat_message(role):
+                    st.markdown(text)
 
         if allowed and session.summary is None:
             request = None
@@ -364,7 +366,7 @@ else:
                     if column.button(name, key=f"quick_{name}", use_container_width=True):
                         deliver(session, message, own_work=False)  # fixed app text: nothing to redact or preview
             if mod is not case_coach:
-                voice_answer(session)
+                voice_answer(session, choice)
             if text := st.chat_input("Reply to your coach..." if mod is case_coach else "Think out loud..."):
                 if guard.is_blocked_request(text):  # fixed reply, so nothing needs previewing
                     deliver(session, privacy.redact(text)[0])

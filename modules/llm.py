@@ -54,6 +54,11 @@ class _Chat:
         return _retry(lambda: self._chat.send_message(text))
 
 
+def _parts(system: str) -> list:
+    found = re.search(r"^Parts, in order: (.+)$", system.split("\n\nReply with ONLY")[0], re.M)
+    return [] if not found or found.group(1).startswith("none") else found.group(1).split(" | ")
+
+
 def _fake(expect: str, system: str) -> dict:
     codes = re.findall(r"^#{1,4}\s*([A-Z]\d+)\s*:", system, re.M) or ["R1"]
     a, b = codes[0], codes[-1]
@@ -73,7 +78,9 @@ def _fake(expect: str, system: str) -> dict:
                                        "delivery_cost_rs": 40, "monthly_fixed_cost_rs": 900000}
                                       for n, v in (("low", 450), ("base", 550), ("high", 650))],
                         "risks": ["Thin margin"], "recommendation": "Pilot first."},
-        "JobProfile": {"skills": ["Prioritisation", "3+ years of product experience"], "requirements": ["MBA"]},
+        "SpeechReview": {"parts": [{"name": n, "present": i < 2, "evidence": "I led the team" if i == 0 else ""}
+                                   for i, n in enumerate(_parts(system))],
+                         "relevance": 4, "relevance_reason": "It deals with the question.", "improve": "End on the result."},
     }[expect]
 
 
