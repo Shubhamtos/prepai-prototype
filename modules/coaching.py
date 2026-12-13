@@ -13,6 +13,12 @@ def list_prompts(folder: Path) -> list:
 def build_session(module: str, folder: Path, prompt_name: str, system_prompt: str,
                   closing_prompt: str, temperature: float = 0.3) -> common.Session:
     prompt = (folder / f"{prompt_name}.md").read_text(encoding="utf-8")
+    return build_from_text(module, folder, prompt_name, prompt, system_prompt, closing_prompt, temperature)
+
+
+def build_from_text(module: str, folder: Path, name: str, prompt: str, system_prompt: str,
+                    closing_prompt: str, temperature: float = 0.3) -> common.Session:
+    """`folder` supplies the rubric. `name` is what gets logged, never the prompt text."""
     rubric = common.latest_file(folder, "rubric").read_text(encoding="utf-8")
     refs = common.parse_rubric(rubric)
 
@@ -28,4 +34,4 @@ def build_session(module: str, folder: Path, prompt_name: str, system_prompt: st
 
     system = system_prompt + "\n\n=== LOADED PROMPT ===\n" + prompt + "\n\n=== RUBRIC ===\n" + rubric
     chat = llm.get_model(system, temperature).start_chat(history=[])
-    return common.Session(module, prompt_name, chat, refs, log_turn, closing_prompt=closing_prompt)
+    return common.Session(module, name, chat, refs, log_turn, closing_prompt=closing_prompt)

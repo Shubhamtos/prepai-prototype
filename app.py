@@ -1,11 +1,15 @@
 """PrepAI prototype UI. No login. Grading and model answers exist only behind an off-by-default switch."""
+import json
+
 import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
-from modules import assessor, mock_interviewer, privacy, project_storyteller, reports
+from modules import assessor, job_prep, llm, mock_interviewer, privacy, progress
+from modules import project_storyteller, reports, voice
 
 st.set_page_config(page_title="PrepAI prototype", page_icon="🎓")
 
+PROGRESS = "My progress"
 USAGE = "Usage summary (RA view)"
 # label -> (module, picker label, how to list choices, intro, summary heading)
 MODULES = {
@@ -21,7 +25,13 @@ MODULES = {
     "Mock Interviewer": (mock_interviewer, "Interview type", mock_interviewer.list_prompts,
                          "A behavioural or role-specific mock interview.", "Coaching notes"),
 }
-DRAFT_RUBRIC = (project_storyteller, mock_interviewer)
+# Modules that start from text the student pastes: label -> (builder, box label, intro)
+PASTE_MODULES = {
+    "Job Description Prep": (job_prep.build_jd_session, "Job description",
+                             "Paste a job description to get a mock interview built around that role."),
+    "Résumé Grilling": (job_prep.build_resume_session, "Résumé lines",
+                        "Paste your résumé lines and be questioned on each claim."),
+}
 
 
 def pretty(name: str) -> str:
@@ -51,17 +61,89 @@ def show_usage():
     st.caption("On free hosting the log is cleared when the app restarts.")
 
 
-with st.sidebar:
-    module_label = st.selectbox("Module", list(MODULES) + [USAGE])
+def show_progress():
+    st.title("My progress")
+    st.caption("Built from the sessions you end. There is no login: download the file to keep your "
+               "history, and upload it next time.")
+    upload = st.file_uploader("Upload your progress file", type="json")
+    if upload:
+        try:
+            st.session_state.progress = progress.merge(st.session_state.progress, upload.getvalue())
+        except ValueError:
+            st.error("That is not a PrepAI progress file.")
+    history = st.session_state.progress
+    if not history:
+        st.info("No finished sessions yet. Practise in any module, then press End session.")
+        return
+    rows = progress.summary_table(history)
+    if rows:
+        top = rows[0]
+        st.success(f"Practise next: {top['rubric point']} ({top['module']}).")
+        st.table(rows)
+    st.write(f"Sessions recorded: {len(history)}")
+    st.download_button("Download progress file", json.dumps(history, indent=2), "prepai_progress.json",
+                       "application/json")
 
-if module_label == USAGE:
-    show_usage()
+
+def submit(session, text: str) -> bool:
+    """Redacts, sends one student turn and shows it. True if the coach answered."""
+    clean, removed = privacy.redact(text)
+    with st.chat_message("user"):
+        st.markdown(clean)
+    with st.chat_message("assistant"):
+        reply = ask_model(lambda: session.send(clean))
+        if reply is not None:
+            st.markdown(reply)
+    if reply is not None:
+        st.session_state.chat += [("user", clean), ("assistant", reply)]
+    if removed:
+        st.warning("Removed before sending: " + ", ".join(removed) + ".")
+    return reply is not None
+
+
+def voice_answer(session):
+    with st.expander("Answer by voice"):
+        st.caption("Your recording is sent to Google to be typed out. Names you say aloud cannot be "
+                   "removed first, so do not say any.")
+        if not st.checkbox("I understand, let me record", key="voice_ok"):
+            return
+        # A new key after each answer clears the recorder.
+        audio = st.audio_input("Record your answer", key=f"audio_{session.session_id}_{session.turn}")
+        if not audio or not st.button("Send recording"):
+            return
+        data = audio.getvalue()
+        text = ask_model(lambda: llm.transcribe(data))
+        if text is None:
+            return
+        if not text:
+            st.info("No speech was heard. Record again.")
+            return
+        note = voice.describe(voice.delivery(text, voice.seconds(data)))
+        if submit(session, text):
+            st.session_state.chat.append(("assistant", note))
+            st.rerun()
+
+
+st.session_state.setdefault("progress", [])
+
+with st.sidebar:
+    module_label = st.selectbox("Module", list(MODULES) + list(PASTE_MODULES) + [PROGRESS, USAGE])
+
+if module_label in (PROGRESS, USAGE):
+    st.session_state.pop("key", None)
+    show_progress() if module_label == PROGRESS else show_usage()
     st.stop()
 
-mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
+pasted = module_label in PASTE_MODULES
+if pasted:
+    mod, choice, summary_heading = None, None, "Coaching notes"
+    builder, box_label, intro = PASTE_MODULES[module_label]
+else:
+    mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
 
 with st.sidebar:
-    choice = st.selectbox(picker, list_choices(), format_func=pretty)
+    if not pasted:
+        choice = st.selectbox(picker, list_choices(), format_func=pretty)
     assist = mod is case_coach and st.toggle("Allow model answer and grade", value=False)
     st.caption("Practice grades are shown on screen and not stored." if assist
                else "Coaching only. No grades are given or stored.")
@@ -77,11 +159,6 @@ if start or st.session_state.get("key") != key:
     st.session_state.summary = None
     st.session_state.session = mod.build_session(choice) if choice else None
 
-session = st.session_state.session
-if session is None:
-    st.info("No prompts found for this module.")
-    st.stop()
-
 st.write("Paste your draft case analysis below. You can also ask for a model answer or a practice grade."
          if assist else intro)
 if assist:
@@ -89,7 +166,32 @@ if assist:
                "The session record will show that you used it.")
 st.caption("Do not type names of employers, clients or people. Common identifiers are removed "
            "before the model sees your text, but not every name can be caught.")
-if mod in DRAFT_RUBRIC:
+
+session = st.session_state.session
+if session is None and pasted:
+    text = st.text_area(box_label, max_chars=6000, height=220)
+    confirmed = module_label != "Résumé Grilling" or st.checkbox(
+        "I have removed my name, contact details and employer names")
+    if st.button("Start interview"):
+        if len(text.strip()) < 40 or not confirmed:
+            st.info("Paste at least a few lines" + ("." if confirmed else " and tick the box."))
+        else:
+            clean, removed = privacy.redact(text)
+            built = ask_model(lambda: builder(clean))
+            if built is not None:
+                reply = ask_model(lambda: built.open(mock_interviewer.KICKOFF))
+                if reply is not None:
+                    st.session_state.session = built
+                    st.session_state.chat = [("assistant", reply)]
+                    if removed:
+                        st.toast("Removed before sending: " + ", ".join(removed))
+                    st.rerun()
+    st.stop()
+if session is None:
+    st.info("No prompts found for this module.")
+    st.stop()
+
+if mod in (project_storyteller, mock_interviewer) or pasted:
     st.caption("This module's rubric is a draft, not yet agreed with faculty.")
 if mod is case_coach:
     with st.expander("Case summary and what the coach checks"):
@@ -97,7 +199,7 @@ if mod is case_coach:
         st.markdown("**Rubric:** " + " · ".join(f"{k} {v}" for k, v in session.rubric.items()))
 
 # Interview-style modules open with a question; Case Coach waits for the student's draft.
-if mod is not case_coach and not st.session_state.chat and st.session_state.summary is None:
+if mod is not None and mod is not case_coach and not st.session_state.chat and st.session_state.summary is None:
     reply = ask_model(lambda: session.open(mod.KICKOFF))
     if reply is not None:
         st.session_state.chat.append(("assistant", reply))
@@ -129,22 +231,16 @@ if st.session_state.summary is None and end:
         result = ask_model(session.end)
         if result is not None:
             st.session_state.summary = result["summary"]
+            st.session_state.progress.append(progress.entry(session, module_label, result["summary"]))
 
 if st.session_state.summary is not None:
     st.subheader(summary_heading)
     st.markdown(st.session_state.summary or "_Nothing recorded._")
     st.download_button("Download session record", reports.session_record(session, module_label),
                        f"prepai_session_{session.session_id}.txt")
-    st.caption("Start a new session to continue practising.")
-elif text := st.chat_input("Your message"):
-    clean, removed = privacy.redact(text)
-    with st.chat_message("user"):
-        st.markdown(clean)
-    with st.chat_message("assistant"):
-        reply = ask_model(lambda: session.send(clean))
-        if reply is not None:
-            st.markdown(reply)
-    if reply is not None:
-        st.session_state.chat += [("user", clean), ("assistant", reply)]
-    if removed:
-        st.warning("Removed before sending: " + ", ".join(removed) + ".")
+    st.caption("Saved to My progress. Start a new session to continue practising.")
+else:
+    if mod is not case_coach:
+        voice_answer(session)
+    if text := st.chat_input("Your message"):
+        submit(session, text)

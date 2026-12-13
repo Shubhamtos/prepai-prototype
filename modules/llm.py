@@ -117,6 +117,23 @@ def get_model(system_instruction: str, temperature: float = 0.3):
     ))
 
 
+TRANSCRIBE_PROMPT = (
+    "Transcribe this recording word for word. Keep every filler such as um, uh and you know. "
+    "Return only the transcript. If there is no speech, return NO_SPEECH."
+)
+
+
+def transcribe(audio: bytes, mime_type: str = "audio/wav") -> str:
+    """Speech to text. The audio reaches the model unredacted, so the UI asks for consent first."""
+    if is_mock():
+        return "Um, so I led the team, you know, and we finished the project."
+    genai = _configure()
+    model = genai.GenerativeModel(MODEL_NAME, generation_config={"temperature": 0})
+    reply = _retry(lambda: model.generate_content([TRANSCRIBE_PROMPT, {"mime_type": mime_type, "data": audio}]))
+    text = reply.text.strip()
+    return "" if "NO_SPEECH" in text else text
+
+
 def generate_json(prompt: str):
     """One-shot JSON helper for gap extraction and answer-key matching.
     Returns parsed JSON, or None in mock mode / on failure (callers fall back)."""
