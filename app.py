@@ -15,6 +15,7 @@ from modules import report, reports, ui, voice
 st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
 
 PROGRESS = "My progress"
+OFFICE = "Placement Office"
 TABS = ["Interview questions", "🔥 Resume Griller"]
 IDLE_SECONDS = 30 * 60
 # label -> (module, picker label, how to list choices, intro, summary heading)
@@ -339,13 +340,15 @@ if "faculty" in st.query_params:
     st.stop()
 
 with st.sidebar:
-    module_label = st.selectbox("Module", list(MODULES) + [PROGRESS])
+    module_label = st.selectbox("Module", list(MODULES) + [PROGRESS, OFFICE])
 
 for old_key, old in st.session_state.sessions.items():
     if time.time() - old.last_active > IDLE_SECONDS:
         auto_end(old_key, old)
 
-if module_label == PROGRESS:
+if module_label == OFFICE:  # password protected; also reached at ?office=1
+    office.page()
+elif module_label == PROGRESS:
     with st.sidebar:
         identify()
     show_progress()

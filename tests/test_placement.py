@@ -235,3 +235,11 @@ def test_a_student_disputes_a_score_and_the_office_excludes_it(app):
     button(office_app, "Uphold: exclude this score").click().run()
     assert not office_app.exception
     assert disputed not in {o["skill"] for o in records.live_observations(cfg(), {sid})}
+
+
+def test_placement_office_is_in_the_menu_and_still_locked(app):
+    at = app("Placement Office")
+    assert not at.exception and not at.metric and at.text_input[0].label == "Placement Office password"
+    at.text_input[0].set_value("test-only-password")
+    button(at, "Sign in").click().run()
+    assert not at.exception and "Total students" in [m.label for m in at.metric]

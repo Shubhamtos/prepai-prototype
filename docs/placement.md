@@ -1,6 +1,6 @@
 # Placement Intelligence and Student Skill Analytics
 
-Placement Office: `?office=1`. Password: the `PLACEMENT_PASSWORD` secret (cannot edit interview rubrics), or
+Placement Office: choose it under **Module** in the sidebar, or open `?office=1`. Password: the `PLACEMENT_PASSWORD` secret (cannot edit interview rubrics), or
 `FACULTY_PASSWORD`. Students see their own dashboard under **My progress**.
 
 ## Setting it up with real students
