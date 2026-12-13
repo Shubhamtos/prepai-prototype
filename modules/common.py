@@ -65,6 +65,14 @@ def write_log(record: dict) -> None:
         f.write(json.dumps(record, ensure_ascii=False) + "\n")
 
 
+def write_feedback(record: dict) -> None:
+    """Optional end-of-session student feedback (rating + short comment) for Appendix A.8."""
+    path = LOG_PATH.parent / "feedback.jsonl"
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with open(path, "a", encoding="utf-8") as f:
+        f.write(json.dumps(record, ensure_ascii=False) + "\n")
+
+
 def new_session_id() -> str:
     return uuid.uuid4().hex[:12]  # the only identifier logged; no student data
 
@@ -87,8 +95,8 @@ class Session:
         self.replies = []
 
     def send(self, student_text: str) -> str:
-        self.turn += 1
         reply = self.chat.send_message(student_text).text
+        self.turn += 1  # only counted once the model has answered
         self.last_reply = reply
         self.replies.append(reply)
         self.last_gaps = extract_gaps(reply) if self.module == "case_coach" else []
