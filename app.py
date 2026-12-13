@@ -92,7 +92,7 @@ if mod is case_coach:
 
 # Interview-style modules open with a question; Case Coach waits for the student's draft.
 if mod is not case_coach and not st.session_state.chat and st.session_state.summary is None:
-    reply = ask_model(lambda: session.send(mod.KICKOFF))
+    reply = ask_model(lambda: session.open(mod.KICKOFF))
     if reply is not None:
         st.session_state.chat.append(("assistant", reply))
 

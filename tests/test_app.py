@@ -29,6 +29,16 @@ class Tests(unittest.TestCase):
                 self.assertEqual(len(at.subheader), 1)
                 self.assertEqual(len(at.chat_input), 0)
 
+    def test_opening_a_module_is_not_counted(self):
+        before = len(reports.read_log())
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+        at.sidebar.selectbox[0].select("Mock Interviewer").run()
+        self.assertEqual(len(reports.read_log()), before)
+
+    def test_multi_line_gaps(self):
+        self.assertEqual(common.gaps_still_open_line("**Gaps still open:**\n- cost side\n* risks\n2. break-even."),
+                         "cost side; risks; break-even")
+
     def test_usage_view(self):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
         at.sidebar.selectbox[0].select("Usage summary (RA view)").run()

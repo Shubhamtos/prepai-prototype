@@ -55,9 +55,12 @@ def extract_gaps(reply: str) -> list:
 
 
 def gaps_still_open_line(reply: str) -> str:
-    hits = re.findall(r"gaps still open\s*[:\-–]?\s*(.*)", reply, re.I)
-    line = hits[-1].strip(" *_.:") if hits else ""
-    return line if re.search(r"[A-Za-z0-9]", line) else ""
+    parts = re.split(r"(?i)gaps still open", reply)
+    if len(parts) < 2:
+        return ""
+    # The list may follow on the same line or as bullets underneath.
+    items = [re.sub(r"^\s*(?:[-•]|\*(?!\*)|\d+[.)])\s+", "", l).strip(" *_.:-–") for l in parts[-1].splitlines()]
+    return "; ".join(i for i in items if re.search(r"[A-Za-z0-9]", i))
 
 
 def write_log(record: dict) -> None:
@@ -86,6 +89,10 @@ class Session:
         self.last_gaps = []
         self.all_gaps = []
         self.replies = []
+
+    def open(self, kickoff: str) -> str:
+        """The coach's opening question. Not a student turn, so it is neither counted nor logged."""
+        return self.chat.send_message(kickoff).text
 
     def send(self, student_text: str) -> str:
         reply = self.chat.send_message(student_text).text
