@@ -1,0 +1,1 @@
+FreshCart should not enter. Order values in smaller cities are lower and margins are thin, so the business will lose money. The management team is stretched already. Instead FreshCart should deepen presence in metros. This is a safer choice and avoids unnecessary risk.
