@@ -64,3 +64,10 @@ sample draft, transcript download, star rating with comment. Changed on the way 
   (at least 3 and over 4 per 100 words), hedging (at least 2 and over 2 per 100), pace under 100 or over 180 words a minute, and two or more
   pauses of 2 seconds. Tone and accent are not judged. These thresholds are our own and not validated.
 - Evidence for items 3 and 15 above no longer applies, as that module is gone.
+
+## Video answers (candidate only)
+- Interview modules offer "Camera and microphone". The candidate can replay, download or delete the recording.
+- The video stays in the browser. The app receives the sound (for typing out) and numbers: face out of view,
+  looking away, head movement, shoulder tilt and hand near face. They are shown as tips, not scored or stored.
+- No emotion or confidence reading from the face. Thresholds are our own and not validated.
+- Needs internet access to cdn.jsdelivr.net and storage.googleapis.com; recording still works if they are blocked.

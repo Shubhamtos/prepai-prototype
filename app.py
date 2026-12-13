@@ -5,7 +5,7 @@ import uuid
 import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
-from modules import assessor, faculty, guard, llm, mock_interviewer, policy, privacy, progress
+from modules import assessor, camera, faculty, guard, llm, mock_interviewer, policy, privacy, progress
 from modules import project_storyteller, reports, ui, voice
 
 st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
@@ -36,6 +36,12 @@ RETENTION = ("**Before you record.** The recording is sent to Google's Gemini se
              "browser session's memory until you close or refresh the page. Google handles it under the Gemini API "
              "terms, and on the free tier may keep it and use it to improve its products. You see the typed text, "
              "with names removed, before it goes to the coach.")
+VIDEO_RETENTION = ("**Before you record with the camera.** Your **video stays in this browser**: it is never uploaded, "
+                   "and it is gone when you refresh or close the page unless you download it. It is checked here for "
+                   "where you are facing, posture and hand position, and only those numbers reach PrepAI, which does "
+                   "not store them. The **sound** is sent to Google's Gemini service to be typed out, before any names "
+                   "can be removed, so do not say any; on the free tier Google may keep it and use it to improve its "
+                   "products. The analysis tool itself is downloaded from public Google and jsDelivr servers.")
 
 
 def pretty(name: str) -> str:
@@ -97,6 +103,8 @@ def deliver(session, clean: str, spoken: dict = None, own_work: bool = True):
         with st.spinner("Reviewing how you answered..."):
             text, scores = voice.review(question, clean, spoken["delivery"],
                                         f"{session.module}: {session.case_name}".replace("_", " "))
+        if "camera" in spoken:
+            text += "\n\n" + camera.describe(spoken["camera"])
         session.history.append(("review", text))
         session.speaking.append(scores)
         session.log("speaking", **scores)
@@ -122,26 +130,43 @@ def review(session):
             deliver(session, pending["clean"], pending["spoken"])
 
 
+def spoken_answer(session, data: bytes, seen=False):
+    """Types out a recording and holds it for preview. `seen` is False when the camera wasn't used."""
+    text = ask_model(lambda: llm.transcribe(data))
+    if text is None:
+        return
+    if not text:
+        st.info("No speech was heard. Record again.")
+        return
+    spoken = {"delivery": voice.delivery(text, voice.seconds(data), voice.long_pauses(data))}
+    if seen is not False:
+        spoken["camera"] = seen
+    queue(session, text, spoken)
+    st.rerun()
+
+
 def voice_answer(session):
-    with st.expander("🎙️ Answer by voice"):
+    with st.expander("🎙️ Answer by voice or video", expanded=st.session_state.get("voice_ok", False)):
         st.caption("After a spoken answer you get feedback on structure, relevance and confidence in delivery. "
                    "The structure that fits the question is picked for you.")
-        st.markdown(RETENTION)
+        with_camera = st.radio("Answer with", ["Microphone only", "Camera and microphone"], horizontal=True,
+                               key="answer_mode") == "Camera and microphone"
+        st.markdown(VIDEO_RETENTION if with_camera else RETENTION)
         if not st.checkbox("I have read this and agree to record", key="voice_ok"):
             return
+        if with_camera:
+            payload = camera.recorder(session.session_id)
+            if payload:
+                try:
+                    data, seen = camera.parse(payload)
+                except ValueError as e:
+                    st.info(str(e))
+                    return
+                spoken_answer(session, data, seen)
+            return
         audio = st.audio_input("Record your answer", key=f"audio_{session.session_id}_{session.turn}")
-        if not audio or not st.button("Type out my recording"):
-            return
-        data = audio.getvalue()
-        text = ask_model(lambda: llm.transcribe(data))
-        if text is None:
-            return
-        if not text:
-            st.info("No speech was heard. Record again.")
-            return
-        measured = voice.delivery(text, voice.seconds(data), voice.long_pauses(data))
-        queue(session, text, {"delivery": measured})
-        st.rerun()
+        if audio and st.button("Type out my recording"):
+            spoken_answer(session, audio.getvalue())
 
 
 def paste_screen(key):
