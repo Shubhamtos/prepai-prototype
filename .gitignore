@@ -1,0 +1,5 @@
+venv/
+.env
+__pycache__/
+logs/*.jsonl
+test_harness/results/
