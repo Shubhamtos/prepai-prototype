@@ -1,0 +1,104 @@
+﻿"FICTIONAL sample data, not real people"
+
+fictional_students.csv
+ID,Student,Batch,Specialisation,Target tracks,Work experience (years),Assessments,Skill index,Strongest skill,Priority gap,Progress,Segment
+DEMO-001,Aarav Sample (fictional),PGPM sample batch,Operations,Operations and supply chain,4,4,62.8,Initiative and execution,Listening and comprehension,No measurable change,Near ready
+DEMO-002,Diya Sample (fictional),PGPM sample batch,Finance,Finance; Marketing,6,8,67.8,Teamwork,Executive communication,Improving,Strong preparation profile
+DEMO-003,Kabir Sample (fictional),PGPM sample batch,Marketing,Marketing; General management,3,0,,',',Not enough attempts,Insufficient assessment evidence
+DEMO-004,Meera Sample (fictional),PGPM sample batch,Operations,Operations and supply chain; Finance,6,5,68.8,Structured communication,',No measurable change,Near ready
+DEMO-005,Rohan Sample (fictional),PGPM sample batch,Marketing,Marketing; Operations and supply chain,2,6,67.4,Analytical accuracy,',Improving,Insufficient assessment evidence
+DEMO-006,Isha Sample (fictional),PGPM sample batch,General Management,General management,3,8,51.2,Using interviewer guidance,Case problem structuring,No measurable change,Developing
+DEMO-007,Vivaan Sample (fictional),PGPM sample batch,Operations,Operations and supply chain,4,4,64.4,Quantitative case analysis,Ownership and accountability,No measurable change,Developing
+DEMO-008,Anaya Sample (fictional),PGPM sample batch,General Management,General management; Finance,5,1,54.8,Executive communication,Stakeholder management,Not enough attempts,Insufficient assessment evidence
+DEMO-009,Arjun Sample (fictional),PGPM sample batch,Marketing,Marketing,4,7,63.4,Executive communication,Operations management,No measurable change,Near ready
+DEMO-010,Sara Sample (fictional),PGPM sample batch,General Management,General management; Operations and supply chain,4,6,79.6,Alternative generation,',No measurable change,Strong preparation profile
+DEMO-011,Neil Sample (fictional),PGPM sample batch,Marketing,Marketing; Consulting,7,7,71.2,Learning agility,Business impact assessment,Improving,Insufficient assessment evidence
+DEMO-012,Tara Sample (fictional),PGPM sample batch,Consulting,Consulting,2,5,83.6,Quantitative case analysis,',No measurable change,Strong preparation profile
+DEMO-013,Dev Sample (fictional),PGPM sample batch,Marketing,Marketing,6,7,51.6,Achievement articulation,Hypothesis-driven case work,No measurable change,Requires intensive support
+DEMO-014,Riya Sample (fictional),PGPM sample batch,Operations,Operations and supply chain,4,6,58.8,Teamwork,Hypothesis-driven case work,No measurable change,Developing
+DEMO-015,Yash Sample (fictional),PGPM sample batch,Marketing,Marketing; Finance,6,5,66.2,Framework application,Business calculations,No measurable change,Insufficient assessment evidence
+DEMO-016,Nisha Sample (fictional),PGPM sample batch,Operations,Operations and supply chain,7,8,63.2,Initiative and execution,Listening and comprehension,Improving,Near ready
+DEMO-017,Om Sample (fictional),PGPM sample batch,Consulting,Consulting; Operations and supply chain,2,4,72.2,Ownership and accountability,Critical evaluation,Improving,Developing
+DEMO-018,Kavya Sample (fictional),PGPM sample batch,General Management,General management,6,6,65.8,Synthesis,Framework application,Improving,Near ready
+DEMO-019,Ishaan Sample (fictional),PGPM sample batch,Consulting,Consulting,3,9,62.2,Teamwork,Commercial awareness,No measurable change,Developing
+DEMO-020,Pooja Sample (fictional),PGPM sample batch,Consulting,Consulting,2,4,56.8,Role-specific technical knowledge,Critical evaluation,No measurable change,Developing
+DEMO-021,Aarav Demo (fictional),PGPM sample batch,Marketing,Marketing,5,5,64.2,Analytical accuracy,Adaptability,Improving,Insufficient assessment evidence
+DEMO-022,Diya Demo (fictional),PGPM sample batch,Finance,Finance; Marketing,3,6,84.8,Strategy,',No measurable change,Strong preparation profile
+DEMO-023,Kabir Demo (fictional),PGPM sample batch,Marketing,Marketing,5,6,61.0,Business judgement,Logical reasoning,Declining,Developing
+DEMO-024,Meera Demo (fictional),PGPM sample batch,Consulting,Consulting; Marketing,3,4,64.6,Stakeholder management,Business impact assessment,Improving,Insufficient assessment evidence
+DEMO-025,Rohan Demo (fictional),PGPM sample batch,Operations,Operations and supply chain; Consulting,3,5,86.6,Handling follow-up questions,',No measurable change,Insufficient assessment evidence
+DEMO-026,Isha Demo (fictional),PGPM sample batch,General Management,General management,5,5,65.2,Analytical accuracy,Critical evaluation,Improving,Near ready
+DEMO-027,Vivaan Demo (fictional),PGPM sample batch,General Management,General management; Consulting,2,6,86.6,Commercial awareness,',No measurable change,Strong preparation profile
+DEMO-028,Anaya Demo (fictional),PGPM sample batch,Operations,Operations and supply chain,2,8,66.8,Case problem structuring,Business judgement,Improving,Developing
+DEMO-029,Arjun Demo (fictional),PGPM sample batch,Consulting,Consulting,7,7,63.2,Executive communication,Project explanation,Declining,Developing
+DEMO-030,Sara Demo (fictional),PGPM sample batch,Operations,Operations and supply chain; Finance,7,0,,',',Not enough attempts,Insufficient assessment evidence
+DEMO-031,Neil Demo (fictional),PGPM sample batch,General Management,General management; Consulting,6,5,54.0,Leadership,Ownership and accountability,No measurable change,Developing
+DEMO-032,Tara Demo (fictional),PGPM sample batch,Finance,Finance; Marketing,4,7,66.0,Alternative generation,Stakeholder management,No measurable change,Near ready
+DEMO-033,Dev Demo (fictional),PGPM sample batch,Finance,Finance,2,4,60.6,Strategy,Behavioural interview performance,Improving,Near ready
+DEMO-034,Riya Demo (fictional),PGPM sample batch,Consulting,Consulting,4,5,67.8,Commercial awareness,',Improving,Near ready
+DEMO-035,Yash Demo (fictional),PGPM sample batch,Finance,Finance,7,1,58.2,Stakeholder management,Ownership and accountability,Not enough attempts,Insufficient assessment evidence
+DEMO-036,Nisha Demo (fictional),PGPM sample batch,Marketing,Marketing,2,0,,',',Not enough attempts,Insufficient assessment evidence
+DEMO-037,Om Demo (fictional),PGPM sample batch,Marketing,Marketing,4,6,60.4,Handling follow-up questions,Using interviewer guidance,No measurable change,Developing
+DEMO-038,Kavya Demo (fictional),PGPM sample batch,Consulting,Consulting,5,1,57.0,Business judgement,Case problem structuring,Not enough attempts,Insufficient assessment evidence
+DEMO-039,Ishaan Demo (fictional),PGPM sample batch,General Management,General management; Finance,6,5,61.4,Risk assessment,Leadership,Declining,Requires intensive support
+DEMO-040,Pooja Demo (fictional),PGPM sample batch,Consulting,Consulting; Marketing,6,6,66.0,Business impact assessment,Handling follow-up questions,Improving,Developing
+DEMO-041,Aarav Fiction (fictional),PGPM sample batch,Marketing,Marketing; Consulting,5,7,66.4,Achievement articulation,Business calculations,Improving,Strong preparation profile
+DEMO-042,Diya Fiction (fictional),PGPM sample batch,General Management,General management,5,1,60.0,Adaptability,',Not enough attempts,Insufficient assessment evidence
+DEMO-043,Kabir Fiction (fictional),PGPM sample batch,General Management,General management; Finance,7,4,60.0,Logical reasoning,Case problem structuring,Improving,Developing
+DEMO-044,Meera Fiction (fictional),PGPM sample batch,Finance,Finance,6,8,58.0,Financial analysis,Alternative generation,Improving,Near ready
+DEMO-045,Rohan Fiction (fictional),PGPM sample batch,Finance,Finance,4,7,68.8,Hypothesis development,Initiative and execution,No measurable change,Strong preparation profile
+DEMO-046,Isha Fiction (fictional),PGPM sample batch,Consulting,Consulting; Marketing,7,6,86.8,Decision-making,',Improving,Strong preparation profile
+DEMO-047,Vivaan Fiction (fictional),PGPM sample batch,Finance,Finance,6,9,72.0,Ownership and accountability,',Improving,Near ready
+DEMO-048,Anaya Fiction (fictional),PGPM sample batch,Finance,Finance,6,5,84.4,Supply chain management,',No measurable change,Insufficient assessment evidence
+DEMO-049,Arjun Fiction (fictional),PGPM sample batch,General Management,General management; Finance,7,6,63.2,Commercial awareness,Ownership and accountability,Declining,Developing
+DEMO-050,Sara Fiction (fictional),PGPM sample batch,Consulting,Consulting; Operations and supply chain,7,1,70.6,Executive communication,',Not enough attempts,Insufficient assessment evidence
+DEMO-051,Neil Fiction (fictional),PGPM sample batch,Consulting,Consulting,3,8,70.4,Risk assessment,Case problem structuring,Improving,Developing
+DEMO-052,Tara Fiction (fictional),PGPM sample batch,Finance,Finance,4,9,57.4,Problem decomposition,Analytical accuracy,No measurable change,Developing
+DEMO-053,Dev Fiction (fictional),PGPM sample batch,Finance,Finance,7,9,59.6,Strategy,Analytical accuracy,No measurable change,Developing
+DEMO-054,Riya Fiction (fictional),PGPM sample batch,Finance,Finance,2,9,71.6,Stakeholder management,Behavioural interview performance,No measurable change,Near ready
+DEMO-055,Yash Fiction (fictional),PGPM sample batch,General Management,General management,4,1,68.4,Problem decomposition,',Not enough attempts,Insufficient assessment evidence
+DEMO-056,Nisha Fiction (fictional),PGPM sample batch,General Management,General management,4,6,66.6,Quantitative case analysis,Project explanation,Improving,Developing
+DEMO-057,Om Fiction (fictional),PGPM sample batch,Operations,Operations and supply chain,4,6,61.8,Teamwork,Resume defence,Improving,Near ready
+DEMO-058,Kavya Fiction (fictional),PGPM sample batch,Marketing,Marketing,6,8,56.6,Ownership and accountability,Adaptability,No measurable change,Developing
+DEMO-059,Ishaan Fiction (fictional),PGPM sample batch,Consulting,Consulting,4,9,62.4,Synthesis,Strategic thinking,No measurable change,Developing
+DEMO-060,Pooja Fiction (fictional),PGPM sample batch,Finance,Finance,6,9,60.6,Synthesis,Learning agility,Improving,Developing
+DEMO-061,Aarav Testwala (fictional),PGPM sample batch,Operations,Operations and supply chain,2,5,66.2,Alternative generation,',Improving,Developing
+DEMO-062,Diya Testwala (fictional),PGPM sample batch,General Management,General management,3,7,62.0,Strategy,Business judgement,Declining,Developing
+DEMO-063,Kabir Testwala (fictional),PGPM sample batch,General Management,General management,6,9,63.4,Case problem structuring,Learning agility,Improving,Developing
+DEMO-064,Meera Testwala (fictional),PGPM sample batch,Operations,Operations and supply chain,5,5,62.6,Case problem structuring,Framework application,Improving,Insufficient assessment evidence
+DEMO-065,Rohan Testwala (fictional),PGPM sample batch,General Management,General management,4,8,57.2,Business calculations,Logical reasoning,No measurable change,Developing
+DEMO-066,Isha Testwala (fictional),PGPM sample batch,Marketing,Marketing; Operations and supply chain,3,8,69.8,Business calculations,Critical evaluation,No measurable change,Insufficient assessment evidence
+DEMO-067,Vivaan Testwala (fictional),PGPM sample batch,Consulting,Consulting; Finance,4,0,,',',Not enough attempts,Insufficient assessment evidence
+DEMO-068,Anaya Testwala (fictional),PGPM sample batch,Finance,Finance,7,8,64.8,Framework application,Alternative generation,Improving,Near ready
+DEMO-069,Arjun Testwala (fictional),PGPM sample batch,Consulting,Consulting,3,5,66.8,Self-awareness,Hypothesis-driven case work,Improving,Developing
+DEMO-070,Sara Testwala (fictional),PGPM sample batch,General Management,General management,6,5,80.6,Using interviewer guidance,',Declining,Strong preparation profile
+DEMO-071,Neil Testwala (fictional),PGPM sample batch,Finance,Finance,6,1,53.4,Judgement under ambiguity,Leadership,Not enough attempts,Insufficient assessment evidence
+DEMO-072,Tara Testwala (fictional),PGPM sample batch,Finance,Finance; General management,2,0,,',',Not enough attempts,Insufficient assessment evidence
+DEMO-073,Dev Testwala (fictional),PGPM sample batch,Operations,Operations and supply chain,7,0,,',',Not enough attempts,Insufficient assessment evidence
+DEMO-074,Riya Testwala (fictional),PGPM sample batch,Marketing,Marketing; General management,2,6,62.8,Analytical accuracy,Stakeholder management,No measurable change,Developing
+DEMO-075,Yash Testwala (fictional),PGPM sample batch,General Management,General management,6,4,60.0,Judgement under ambiguity,Strategic thinking,No measurable change,Developing
+DEMO-076,Nisha Testwala (fictional),PGPM sample batch,Operations,Operations and supply chain,7,6,69.6,Role-specific technical knowledge,Teamwork,No measurable change,Near ready
+DEMO-077,Om Testwala (fictional),PGPM sample batch,Consulting,Consulting,2,7,60.0,Hypothesis development,Case problem structuring,No measurable change,Developing
+DEMO-078,Kavya Testwala (fictional),PGPM sample batch,General Management,General management,7,1,69.2,Decision-making,',Not enough attempts,Insufficient assessment evidence
+DEMO-079,Ishaan Testwala (fictional),PGPM sample batch,Operations,Operations and supply chain,3,4,59.8,Executive communication,Operations management,Declining,Developing
+DEMO-080,Pooja Testwala (fictional),PGPM sample batch,General Management,General management; Marketing,4,7,60.4,Alternative generation,Strategic thinking,No measurable change,Developing
+DEMO-081,Aarav Example (fictional),PGPM sample batch,Consulting,Consulting,4,1,56.0,Executive communication,Business judgement,Not enough attempts,Insufficient assessment evidence
+DEMO-082,Diya Example (fictional),PGPM sample batch,General Management,General management,7,9,71.8,Synthesis,Business judgement,No measurable change,Developing
+DEMO-083,Kabir Example (fictional),PGPM sample batch,Finance,Finance,2,6,86.6,Using interviewer guidance,',No measurable change,Strong preparation profile
+DEMO-084,Meera Example (fictional),PGPM sample batch,Operations,Operations and supply chain,2,9,62.4,Structured communication,Analytical accuracy,Declining,Developing
+DEMO-085,Rohan Example (fictional),PGPM sample batch,Consulting,Consulting,5,6,65.2,Hypothesis development,Case problem structuring,Declining,Developing
+DEMO-086,Isha Example (fictional),PGPM sample batch,Consulting,Consulting,4,6,84.0,Strategy,',No measurable change,Strong preparation profile
+DEMO-087,Vivaan Example (fictional),PGPM sample batch,Consulting,Consulting; Operations and supply chain,6,8,83.8,Executive communication,',Improving,Strong preparation profile
+DEMO-088,Anaya Example (fictional),PGPM sample batch,General Management,General management; Marketing,7,9,66.6,Hypothesis development,Stakeholder management,No measurable change,Developing
+DEMO-089,Arjun Example (fictional),PGPM sample batch,Consulting,Consulting,7,7,51.2,Strategy,Synthesis,No measurable change,Requires intensive support
+DEMO-090,Sara Example (fictional),PGPM sample batch,Operations,Operations and supply chain,5,5,89.2,Quantitative case analysis,',Improving,Strong preparation profile
+DEMO-091,Neil Example (fictional),PGPM sample batch,Finance,Finance,5,7,66.2,Financial analysis,Recommendation development,Improving,Near ready
+DEMO-092,Tara Example (fictional),PGPM sample batch,Operations,Operations and supply chain,2,8,64.0,Using interviewer guidance,Synthesis,Improving,Insufficient assessment evidence
+DEMO-093,Dev Example (fictional),PGPM sample batch,Finance,Finance,7,5,84.0,Using interviewer guidance,',Improving,Strong preparation profile
+DEMO-094,Riya Example (fictional),PGPM sample batch,Operations,Operations and supply chain; Consulting,5,7,59.2,Analytical accuracy,Conflict resolution,No measurable change,Developing
+DEMO-095,Yash Example (fictional),PGPM sample batch,Marketing,Marketing,2,4,83.6,Problem decomposition,',No measurable change,Strong preparation profile
+DEMO-096,Nisha Example (fictional),PGPM sample batch,Marketing,Marketing; Consulting,4,6,85.0,Achievement articulation,',Improving,Strong preparation profile
+DEMO-097,Om Example (fictional),PGPM sample batch,Operations,Operations and supply chain,4,9,55.0,Risk assessment,Hypothesis-driven case work,No measurable change,Developing
+DEMO-098,Kavya Example (fictional),PGPM sample batch,Consulting,Consulting; Marketing,5,4,61.6,Executive communication,Hypothesis-driven case work,Declining,Developing
+DEMO-099,Ishaan Example (fictional),PGPM sample batch,Operations,Operations and supply chain; Finance,7,4,60.2,Critical evaluation,Business calculations,No measurable change,Developing
+DEMO-100,Pooja Example (fictional),PGPM sample batch,Marketing,Marketing,4,5,66.8,Using interviewer guidance,Project explanation,Improving,Strong preparation profile
