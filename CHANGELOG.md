@@ -44,3 +44,13 @@ rates on real student work.
 - Before/after "rubric deltas" are the rubric points the coach holds open, not scores, so students are not graded silently.
 - "Not in the files" is replaced by "The case doesn't give X, so I assume Y because Z". The report (4.2a) still uses the old phrase.
 - A model answer and grades exist when faculty allow them; the report says the coach never does either.
+
+## Merged from the team repository (pgpm2026pramada-wq, up to 84ff408)
+Ported: dark theme, header, step cards, wide layout with a session side panel, quick replies, draft upload,
+sample draft, transcript download, star rating with comment. Changed on the way in:
+- Uploaded and sample text goes into the draft box, then through redaction and preview.
+- PDFs with a text layer are read on the server. Photos and scans need consent, as Google sees them unredacted.
+- The side panel shows nothing from the simulator's private notes, and escapes model text.
+- The transcript leaves out any model answer. Comments are redacted and stored in the database, not a file.
+- Header badges reworded: faculty can allow grades, and some session data is stored.
+- Draft uploads are limited to 10 MB; progress files stay at 1 MB.

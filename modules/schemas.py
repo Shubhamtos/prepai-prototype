@@ -18,7 +18,9 @@ class CoachTurn(Strict):
     derived_figures: list[Figure] = Field(default_factory=list, description="every figure the draft calculates")
     invented_facts: list[str] = Field(default_factory=list, description="claims the case does not give")
     calculation_errors: list[str] = Field(default_factory=list, description="wrong arithmetic, revenue called profit")
-    strength: str = Field("", description="one concrete strength, or empty")
+    reply: str = Field("", description="if the message asks about your question (why it matters, rephrase it, where "
+                                       "to start), answer it here in plain words without giving the analysis; else empty")
+    strength: str = Field("", description="one concrete strength of the student's analysis, or empty")
     gap: str = Field(min_length=3, description="addressed to the student as 'you'")
     rubric_code: str
     reasoning: str = Field(description="why you ask, addressed to the student as 'you'")

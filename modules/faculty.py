@@ -73,6 +73,12 @@ def _usage_tab():
 def _learning_tab():
     st.caption("Rubric points the coach held open at the first and last turn of each ended Case Coach session, "
                "with the student's reflection. Students are pseudonyms. This is not a score.")
+    ratings = [{"date": r["date"], "module": r["module"], "rating_1_5": r["rating"], "comment": r["comment"]}
+               for r in reports.read_log() if r["event"] == "feedback"]
+    if ratings:
+        st.subheader("Student feedback")
+        st.dataframe(ratings)
+        st.download_button("Download feedback CSV", reports.to_csv(ratings), "prepai_feedback.csv", "text/csv")
     rows = reports.learning_deltas(reports.read_log())
     if not rows:
         st.info("No ended sessions yet.")

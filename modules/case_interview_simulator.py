@@ -69,9 +69,9 @@ class InterviewSession(common.Session):
         if code and code not in self.rubric:
             raise ValueError(f"unknown rubric code {code}; use only {list(self.rubric)}")
 
-    def send(self, student_text):
+    def send(self, student_text, own_work=True):
         before = self.turn
-        out = super().send(student_text)
+        out = super().send(student_text, own_work)
         if out == common.FALLBACK:  # keep the interview moving, still ending in a question
             return f"Let's continue. {FALLBACK_QUESTIONS[PHASES[self.phase]]}"
         if self.turn == before:  # a fixed refusal

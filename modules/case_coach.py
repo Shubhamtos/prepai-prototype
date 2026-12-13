@@ -1,7 +1,7 @@
 import json
 import re
 
-from modules import common, llm, policy, render, schemas, sums
+from modules import common, llm, policy, render, schemas, sums, ui
 
 CASE_COACH_SYSTEM_PROMPT = """
 Role: You are a senior case-method coach for PGPM students.
@@ -74,8 +74,8 @@ class CoachSession(common.Session):
                  if not any(w in said for w in f.lower().split()[:2] if len(w) > 5)]  # not already reported
         reply.invented_facts = list(dict.fromkeys(found + reply.invented_facts))
         reply.calculation_errors = list(dict.fromkeys(sums.errors(reply.derived_figures) + reply.calculation_errors))
-        if reply.invented_facts:
-            reply.strength = ""
+        if reply.invented_facts or student_text in [m for _, m in ui.QUICK["case_coach"]]:
+            reply.strength = ""  # a button press is not analysis to praise
         return reply
 
 

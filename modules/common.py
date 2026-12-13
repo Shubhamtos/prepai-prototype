@@ -96,7 +96,8 @@ class Session:
         reply = llm.structured(self.chat, kickoff, self.schema, self.check)
         return self.render(self, reply) if reply else "Tell me when you're ready to begin."
 
-    def send(self, student_text: str) -> str:
+    def send(self, student_text: str, own_work: bool = True) -> str:
+        """own_work=False for the app's quick replies, which must not count as part of a draft."""
         if guard.is_blocked_request(student_text):
             self.log("refused")  # deliberately no rubric code: not a weakness
             return guard.USE_BUTTONS if self.allowed() and not guard.is_takeover(student_text) else guard.REFUSAL
@@ -106,7 +107,8 @@ class Session:
             return FALLBACK
         reply = self.after(reply, student_text)
         self.turns.append(reply)
-        self.student_texts.append(student_text)
+        if own_work:
+            self.student_texts.append(student_text)
         self.log("turn", **self.payload(reply))
         return self.render(self, reply)
 

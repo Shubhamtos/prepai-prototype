@@ -15,7 +15,7 @@ def _named(session, code: str) -> str:
 
 
 def coach(session, r) -> str:
-    out = []
+    out = [clean(r.reply)] if r.reply else []
     if r.invented_facts:
         out.append("**Check these first: the case does not give them**")
         out += [f"- {clean(f)}" for f in r.invented_facts]

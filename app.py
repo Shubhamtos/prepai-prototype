@@ -6,9 +6,9 @@ import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
 from modules import assessor, faculty, guard, job_prep, llm, mock_interviewer, policy, privacy, progress
-from modules import project_storyteller, reports, voice
+from modules import project_storyteller, reports, ui, voice
 
-st.set_page_config(page_title="PrepAI prototype", page_icon="🎓")
+st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
 
 PROGRESS = "My progress"
 IDLE_SECONDS = 30 * 60
@@ -34,7 +34,7 @@ PASTE_MODULES = {
 }
 STORED = ("**What is stored on the server:** date, module, case, a session id and a pseudonym; turn counts and "
           "rubric codes; the coach's short notes on gaps and unsupported claims; private interviewer notes; your "
-          "reflection answers. Practice scores and their reasons are kept against a fingerprint of the draft, so "
+          "reflection answers, star rating and comment. Practice scores and their reasons are kept against a fingerprint of the draft, so "
           "the same draft scores the same. Those notes can paraphrase what you wrote.\n\n**Not stored:** your "
           "drafts, messages, pasted text or recordings.")
 RETENTION = ("**Before you record.** The recording is sent to Google's Gemini service to be typed out, before "
@@ -79,7 +79,7 @@ def auto_end(key, session):
 
 def prepare(session):
     session.history, session.summary, session.pending, session.reflected = [], None, None, False
-    session.last_active = time.time()
+    session.last_active = session.started = time.time()
     return session
 
 
@@ -89,8 +89,8 @@ def queue(session, text: str, note: str = ""):
     session.pending = {"raw": text, "clean": clean, "removed": removed, "note": note}
 
 
-def deliver(session, clean: str, note: str = ""):
-    reply = ask_model(lambda: session.send(clean))
+def deliver(session, clean: str, note: str = "", own_work: bool = True):
+    reply = ask_model(lambda: session.send(clean, own_work))
     if reply is None:
         return
     session.history += [("user", clean), ("assistant", reply)]
@@ -206,11 +206,17 @@ def reflection(session):
         confidence = st.radio("How confident are you that you can fix the open points? (1 low, 5 high)",
                               [1, 2, 3, 4, 5], index=None, horizontal=True)
         change = st.text_input("What will you do differently next time?", max_chars=300)
+        st.markdown("How useful was this session? (optional)")
+        stars = st.feedback("stars", key=f"stars_{session.session_id}")
+        comment = st.text_input("One line of feedback (optional, no names)", max_chars=300)
         if st.form_submit_button("Save reflection"):
             if confidence is None or not change.strip():
                 st.info("Answer both questions.")
             else:
                 session.log("reflection", confidence=confidence, change=privacy.redact(change)[0])
+                if stars is not None or comment.strip():
+                    session.log("feedback", rating=None if stars is None else stars + 1,
+                                comment=privacy.redact(comment.strip())[0])
                 session.reflected = True
                 st.rerun()
 
@@ -252,7 +258,7 @@ else:
         with st.expander("What is stored"):
             st.markdown(STORED)
 
-    st.title("PrepAI prototype")
+    ui.header()
     st.write(intro)
     if "model_answer" in allowed:
         st.warning("Faculty have allowed a model answer for this case. Do not submit it as your own work. "
@@ -285,63 +291,90 @@ else:
 
     if mod in (project_storyteller, mock_interviewer) or pasted:
         st.caption("This module's rubric is a draft, not yet agreed with faculty.")
-    if mod is case_coach:
-        with st.expander("Case summary and what the coach checks"):
-            st.markdown(case_coach.load_case_knowledge(choice)["case_summary"])
-            st.markdown("**Rubric:** " + " · ".join(f"{k} {v}" for k, v in session.rubric.items()))
-    if getattr(session, "skills", None) or getattr(session, "requirements", None):
-        with st.expander("What this job asks for", expanded=True):
-            st.markdown("**Skills you will be interviewed on**\n" + "".join(f"\n- {s}" for s in session.skills))
-            if session.requirements:
-                st.markdown("**Requirements (not tested)**\n" + "".join(f"\n- {r}" for r in session.requirements))
+    left, right = st.columns([2.3, 1], gap="large")
 
-    # Interview-style modules open with a question; Case Coach waits for the student's draft.
-    if mod is not None and mod is not case_coach and not session.history and session.summary is None:
-        reply = ask_model(lambda: session.open(mod.KICKOFF))
-        if reply is not None:
-            session.history.append(("assistant", reply))
+    with left:
+        if getattr(session, "skills", None) or getattr(session, "requirements", None):
+            with st.expander("What this job asks for", expanded=True):
+                st.markdown("**Skills you will be interviewed on**\n" + "".join(f"\n- {s}" for s in session.skills))
+                if session.requirements:
+                    st.markdown("**Requirements (not tested)**\n" + "".join(f"\n- {r}" for r in session.requirements))
 
-    for role, text in session.history:
-        with st.chat_message(role):
-            st.markdown(text)
-
-    if allowed and session.summary is None:
-        request = None
-        if "model_answer" in allowed and st.button("Write model answer"):
-            request = ("Show me a model answer.", assessor.model_answer)
-        if "grade" in allowed and st.button("Grade my draft"):
-            if session.turn:
-                request = ("Grade my draft.", assessor.grade)
-            else:
-                st.info("Send your draft first.")
-        if request:
-            reply = ask_model(lambda: request[1](session))
+        # Interview-style modules open with a question; Case Coach waits for the student's draft.
+        if mod is not None and mod is not case_coach and not session.history and session.summary is None:
+            reply = ask_model(lambda: session.open(mod.KICKOFF))
             if reply is not None:
-                session.history += [("user", request[0]), ("assistant", reply)]
+                session.history.append(("assistant", reply))
+
+        if mod is case_coach and not session.history and session.summary is None:
+            ui.steps()
+            box = f"draft_{session.session_id}"
+            ui.upload_draft(box, ask_model)
+            draft = st.text_area("Your draft case analysis", key=box, height=220, max_chars=6000,
+                                 placeholder="Paste your draft here...")
+            st.caption(f"{len(draft.split())} words")
+            coach_me, sample = st.columns(2)
+            if coach_me.button("🚀 Get coaching", type="primary", disabled=not draft.strip()):
+                queue(session, draft.strip())
+            sample.button("✨ Try a sample draft", on_click=lambda: st.session_state.update({box: ui.sample_draft(choice)}))
+
+        for role, text in session.history:
+            with st.chat_message(role):
+                st.markdown(text)
+
+        if allowed and session.summary is None:
+            request = None
+            if "model_answer" in allowed and st.button("Write model answer"):
+                request = ("Show me a model answer.", assessor.model_answer)
+            if "grade" in allowed and st.button("Grade my draft"):
+                if session.turn:
+                    request = ("Grade my draft.", assessor.grade)
+                else:
+                    st.info("Send your draft first.")
+            if request:
+                reply = ask_model(lambda: request[1](session))
+                if reply is not None:
+                    session.history += [("user", request[0]), ("assistant", reply)]
+                    st.rerun()
+
+        if session.summary is None and end:
+            if not session.turn:
+                st.info("Nothing to summarise yet.")
+            else:
+                result = ask_model(session.end)
+                if result is not None:
+                    session.summary, session.pending = result["summary"], None
+                    record(session, module_label, result["strong"], result["weak"])
+
+        if session.summary is not None:
+            st.subheader(summary_heading)
+            st.markdown(session.summary or "_Nothing left open._")
+            record_col, transcript_col = st.columns(2)
+            record_col.download_button("Download session record", reports.session_record(session, module_label),
+                                       f"prepai_session_{session.session_id}.txt")
+            transcript_col.download_button("⬇️ Download transcript", ui.transcript(session, module_label),
+                                           f"prepai_transcript_{session.session_id}.md")
+            reflection(session)
+            st.caption("Saved to My progress. Start a new session to continue practising.")
+        else:
+            if session.pending:
+                review(session)
+            if session.history and session.module in ui.QUICK and not session.pending:
+                for column, (name, message) in zip(st.columns(4), ui.QUICK[session.module]):
+                    if column.button(name, key=f"quick_{name}", use_container_width=True):
+                        deliver(session, message, own_work=False)  # fixed app text: nothing to redact or preview
+            if mod is not case_coach:
+                voice_answer(session)
+            if text := st.chat_input("Reply to your coach..." if mod is case_coach else "Think out loud..."):
+                if guard.is_blocked_request(text):  # fixed reply, so nothing needs previewing
+                    deliver(session, privacy.redact(text)[0])
+                queue(session, text)
                 st.rerun()
 
-    if session.summary is None and end:
-        if not session.turn:
-            st.info("Nothing to summarise yet.")
-        else:
-            result = ask_model(session.end)
-            if result is not None:
-                session.summary, session.pending = result["summary"], None
-                record(session, module_label, result["strong"], result["weak"])
-
-    if session.summary is not None:
-        st.subheader(summary_heading)
-        st.markdown(session.summary or "_Nothing left open._")
-        st.download_button("Download session record", reports.session_record(session, module_label),
-                           f"prepai_session_{session.session_id}.txt")
-        reflection(session)
-        st.caption("Saved to My progress. Start a new session to continue practising.")
-    else:
-        if mod is not case_coach:
-            voice_answer(session)
-        if text := st.chat_input("Your message"):
-            if guard.is_blocked_request(text):  # fixed reply, so nothing needs previewing
-                deliver(session, privacy.redact(text)[0])
-            queue(session, text)
-        if session.pending:
-            review(session)
+    with right:
+        ui.side_panel(session)
+        with st.expander("📋 Rubric"):
+            st.markdown("\n".join(f"- **{k}** {v}" for k, v in session.rubric.items()))
+        if mod is case_coach:
+            with st.expander("📖 Faculty case summary"):
+                st.markdown(case_coach.load_case_knowledge(choice)["case_summary"])
