@@ -26,11 +26,11 @@ def test_long_pauses_are_counted_between_speech_only():
     assert voice.long_pauses(audio) == 1 and voice.long_pauses(b"not audio") == 0
 
 
-def test_confidence_drops_with_hesitation():
+def test_fluency_drops_with_hesitation():
     sure = voice.delivery("I led the team and we shipped the plan on time " * 6, 30)
     unsure = voice.delivery("Um I think maybe um we sort of um did it I guess", 20, pauses=3)
-    assert voice.confidence(sure) == (5, [])
-    score, signs = voice.confidence(unsure)
+    assert voice.fluency(sure) == (5, [])
+    score, signs = voice.fluency(unsure)
     assert score == 1 and len(signs) == 4
 
 
@@ -45,12 +45,14 @@ def test_review_scores_structure_and_only_shows_real_quotes():
 
 def test_no_structure_needed_and_when_the_model_fails():
     d = voice.delivery("Is that total profit?", 4)
-    llm.MOCK_QUEUE[:] = ['{"framework": "None", "parts": [], "relevance": 5, "relevance_reason": "r", "improve": "i"}']
+    llm.MOCK_QUEUE[:] = ['{"framework": "None", "parts": [], "relevance": 5, "relevance_reason": "r", "improve": "i", "clarity": 4, '
+                          '"professional": 4, "completeness": 3, "gave_example": false, "measurable_outcome": false, '
+                          '"asked_clarifying": true, "challenged": false, "adapted": false}']
     text, scores = voice.review("Q", "Is that total profit?", d)
     assert "structure" not in scores and "Structure," not in text and "Under 30" not in text
     llm.MOCK_QUEUE[:] = list(JUNK)
     text, scores = voice.review("Q", "A", d)
-    assert set(scores) == {"confidence"} and "could not be checked" in text
+    assert "relevance" not in scores and scores["fluency"] and "could not be checked" in text
 
 
 def test_parts_must_match_the_structure_the_model_chose():
@@ -76,9 +78,9 @@ def test_spoken_answer_is_reviewed_after_the_preview(app):
 
 def test_speaking_scores_survive_the_signed_file():
     session = mock_interviewer.build_session("behavioural")
-    session.speaking = [{"structure": 3, "relevance": 4, "confidence": 5}, {"confidence": 3}]
+    session.speaking = [{"structure": 3, "relevance": 4, "fluency": 5}, {"fluency": 3}]
     row = progress.entry(session, "Mock Interviewer", [], [])
-    assert row["speaking"] == {"answers": 2, "structure": 3, "relevance": 4, "confidence": 4}
+    assert row["speaking"] == {"answers": 2, "structure": 3, "relevance": 4, "fluency": 4, "overall": 80}
     assert progress.load(progress.export([row], "a" * 12).encode())[1] == [row]
 
 
@@ -92,7 +94,7 @@ def test_menu_has_one_interview_module_and_no_jd(app):
 
 def test_one_slip_does_not_lower_confidence():
     d = voice.delivery("Um, I think we had late deliveries and I mapped the process to fix it, you know.", 6)
-    assert voice.confidence(d) == (5, [])
+    assert voice.fluency(d) == (5, [])
 
 
 def test_student_is_not_asked_to_pick_a_structure(app):

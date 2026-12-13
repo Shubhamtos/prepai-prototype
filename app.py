@@ -6,7 +6,7 @@ import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
 from modules import assessor, camera, faculty, guard, llm, mock_interviewer, policy, privacy, progress
-from modules import project_storyteller, reports, ui, voice
+from modules import report, reports, ui, voice
 
 st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
 
@@ -19,9 +19,6 @@ MODULES = {
     "Case Interview Simulator": (sim, "Case prompt", sim.list_prompts,
                                  "A case interview in five steps: clarify, structure, data, math, synthesis.",
                                  "Coaching notes"),
-    "Project Storyteller": (project_storyteller, "Story type", project_storyteller.list_prompts,
-                            "Rehearse how you present your own work. The coach will not write the story for you.",
-                            "Coaching notes"),
     "Mock Interviewer": (mock_interviewer, "Interview type", mock_interviewer.list_prompts,
                          "A behavioural or role-specific mock interview, or questions on your own résumé.",
                          "Coaching notes"),
@@ -81,7 +78,7 @@ def auto_end(key, session):
 
 def prepare(session):
     session.history, session.summary, session.pending, session.reflected = [], None, None, False
-    session.speaking = []
+    session.speaking, session.ended = [], None
     session.last_active = session.started = time.time()
     return session
 
@@ -105,9 +102,14 @@ def deliver(session, clean: str, spoken: dict = None, own_work: bool = True):
                                         f"{session.module}: {session.case_name}".replace("_", " "))
         if "camera" in spoken:
             text += "\n\n" + camera.describe(spoken["camera"])
+        if spoken.get("audio_problems"):
+            text += "\n\n**Sound:** " + ", ".join(spoken["audio_problems"]) + "."
         session.history.append(("review", text))
+        scores["audio_problems"] = spoken.get("audio_problems", [])
+        scores["camera"] = spoken.get("camera")
         session.speaking.append(scores)
-        session.log("speaking", **scores)
+        # only the ratings are stored; camera numbers stay in this browser session
+        session.log("speaking", **{k: scores[k] for k in ("structure", "relevance", "clarity", "fluency") if k in scores})
     session.pending = None
     st.rerun()
 
@@ -138,7 +140,8 @@ def spoken_answer(session, data: bytes, seen=False):
     if not text:
         st.info("No speech was heard. Record again.")
         return
-    spoken = {"delivery": voice.delivery(text, voice.seconds(data), voice.long_pauses(data))}
+    spoken = {"delivery": voice.delivery(text, voice.seconds(data), voice.long_pauses(data)),
+              "audio_problems": voice.audio_quality(data)}
     if seen is not False:
         spoken["camera"] = seen
     queue(session, text, spoken)
@@ -147,7 +150,7 @@ def spoken_answer(session, data: bytes, seen=False):
 
 def voice_answer(session):
     with st.expander("🎙️ Answer by voice or video", expanded=st.session_state.get("voice_ok", False)):
-        st.caption("After a spoken answer you get feedback on structure, relevance and confidence in delivery. "
+        st.caption("After each spoken answer you get feedback; finishing the interview gives a full performance report. "
                    "The structure that fits the question is picked for you.")
         with_camera = st.radio("Answer with", ["Microphone only", "Camera and microphone"], horizontal=True,
                                key="answer_mode") == "Camera and microphone"
@@ -167,6 +170,35 @@ def voice_answer(session):
         audio = st.audio_input("Record your answer", key=f"audio_{session.session_id}_{session.turn}")
         if audio and st.button("Type out my recording"):
             spoken_answer(session, audio.getvalue())
+
+
+def finish(session, label: str):
+    result = ask_model(session.end)
+    if result is None:
+        return
+    session.summary, session.pending = result["summary"], None
+    session.ended = time.time()
+    record(session, label, result["strong"], result["weak"])
+    st.rerun()
+
+
+def show_report(session, label: str):
+    data = report.build(session.speaking, (session.ended - session.started) / 60)
+    st.subheader("Mock Interview Performance Report")
+    st.caption("Practice scores, not a faculty grade or a hiring judgement. Spoken answers only: "
+               f"{data['answers']} in this session.")
+    overall, duration, speaking = st.columns(3)
+    overall.metric("Overall practice score", f"{data['overall']}/100" if data["overall"] is not None else "–")
+    duration.metric("Interview duration", f"{data['minutes']} min")
+    speaking.metric("Time speaking", f"{data['spoken_minutes']} min")
+    st.markdown("**Performance breakdown**")
+    for name, score in data["scores"].items():
+        if score is None:
+            st.caption(f"{name}: not measured")
+        else:
+            st.progress(score / 100, text=f"{name}: {score}/100")
+    st.markdown(report.markdown(data))
+    st.download_button("Download report", report.document(data, label), f"prepai_report_{session.session_id}.md")
 
 
 def paste_screen(key):
@@ -226,7 +258,8 @@ def show_progress():
     st.table(rows)
     spoken = [{"date": r["date"], "module": r["module"], **r["speaking"]} for r in history if r.get("speaking")]
     if spoken:
-        st.subheader("Speaking, session by session (average out of 5)")
+        st.subheader("Speaking, session by session")
+        st.caption("overall is out of 100; the rest are out of 5.")
         st.table(spoken)
     st.write(f"Sessions recorded: {len(history)}")
     st.download_button("Download progress file", progress.export(history, st.session_state.student_id),
@@ -316,7 +349,7 @@ else:
         st.stop()
     session.last_active = time.time()
 
-    if mod in (project_storyteller, mock_interviewer) or pasted:
+    if mod is mock_interviewer:
         st.caption("This module's rubric is a draft, not yet agreed with faculty.")
     left, right = st.columns([2.3, 1], gap="large")
 
@@ -366,12 +399,11 @@ else:
             if not session.turn:
                 st.info("Nothing to summarise yet.")
             else:
-                result = ask_model(session.end)
-                if result is not None:
-                    session.summary, session.pending = result["summary"], None
-                    record(session, module_label, result["strong"], result["weak"])
+                finish(session, module_label)
 
         if session.summary is not None:
+            if session.speaking:
+                show_report(session, module_label)
             st.subheader(summary_heading)
             st.markdown(session.summary or "_Nothing left open._")
             record_col, transcript_col = st.columns(2)
@@ -382,6 +414,8 @@ else:
             reflection(session)
             st.caption("Saved to My progress. Start a new session to continue practising.")
         else:
+            if session.speaking and st.button("🏁 Finish interview and get my report", type="primary"):
+                finish(session, module_label)
             if session.pending:
                 review(session)
             if session.history and session.module in ui.QUICK and not session.pending:

@@ -42,6 +42,14 @@ class Seen(BaseModel):
     shoulders_pct: _Percent = Field(None, ge=0, le=100)
     tilted_pct: _Percent = Field(None, ge=0, le=100)
     hand_face_pct: _Percent = Field(None, ge=0, le=100)
+    hands_seen_pct: _Percent = Field(None, ge=0, le=100)
+    hand_movement: _Percent = Field(None, ge=0, le=100)
+    eyes_away_pct: _Percent = Field(None, ge=0, le=100)
+    off_centre_pct: _Percent = Field(None, ge=0, le=100)
+    too_far_pct: _Percent = Field(None, ge=0, le=100)
+    too_close_pct: _Percent = Field(None, ge=0, le=100)
+    others_pct: _Percent = Field(None, ge=0, le=100)
+    brightness: _Percent = Field(None, ge=0, le=255)
 
 
 def recorder(key: str):
@@ -66,6 +74,25 @@ def parse(payload) -> tuple:
     return audio, seen.model_dump() if seen.samples >= 10 else None
 
 
+def setup_problems(seen: dict) -> list:
+    """Camera placement, lighting and other people in view. Nothing about appearance or clothing."""
+    value = lambda name: seen.get(name) or 0
+    out = []
+    if seen.get("brightness") is not None and value("brightness") < 60:
+        out.append("The picture was dark. Face a window or lamp.")
+    elif value("brightness") > 210:
+        out.append("The picture was washed out. Reduce the light behind or in front of you.")
+    if value("off_centre_pct") > 30:
+        out.append("You were often off-centre. Sit in the middle with your eyes in the upper half of the picture.")
+    if value("too_far_pct") > 30:
+        out.append("You were far from the camera. Move closer.")
+    elif value("too_close_pct") > 30:
+        out.append("You were very close to the camera. Move back so your shoulders show.")
+    if value("others_pct") > 5:
+        out.append("Another face was in view. Find a place where nobody walks behind you.")
+    return out
+
+
 def describe(seen: Optional[dict]) -> str:
     if not seen:
         return "**On camera:** nothing was measured this time."
@@ -76,6 +103,8 @@ def describe(seen: Optional[dict]) -> str:
     if seen.get("away_pct") is not None:
         out.append(f"You looked away from the camera for about {value('away_pct'):.0f}% of the answer."
                    if value("away_pct") > 25 else "You mostly faced the camera.")
+    if value("eyes_away_pct") > 30:
+        out.append(f"Your eyes were turned away for about {value('eyes_away_pct'):.0f}% of the answer.")
     if value("head_movement") > 25:
         out.append("Your head moved a lot. Try to settle before you start.")
     if value("shoulders_pct") < 30:
@@ -84,6 +113,10 @@ def describe(seen: Optional[dict]) -> str:
         out.append("Your shoulders were tilted for much of the answer.")
     if value("hand_face_pct") > 15:
         out.append(f"A hand was near your face for about {value('hand_face_pct'):.0f}% of the answer.")
+    if value("hands_seen_pct") > 20:
+        out.append("Your hands were visible and gesturing." if value("hand_movement") > 0.3
+                   else "Your hands were visible and mostly still.")
+    out += setup_problems(seen)
     return "\n".join(["**On camera** (counted in your browser; practice tips, not a score)",
                       *[f"- {line}" for line in out], "",
                       "Lighting, glasses, camera position or reading notes can skew these."])

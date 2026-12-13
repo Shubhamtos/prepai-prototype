@@ -114,7 +114,7 @@ def test_prompts_ban_the_old_phrase_and_fix_the_margin():
 
 
 def test_every_module_is_logged(app):
-    for label in ("Case Coach", "Case Interview Simulator", "Project Storyteller", "Mock Interviewer"):
+    for label in ("Case Coach", "Case Interview Simulator", "Mock Interviewer"):
         send(app(label), "My answer about the work")
     at = app("Mock Interviewer")
     at.sidebar.selectbox[1].select("resume").run()
@@ -124,7 +124,7 @@ def test_every_module_is_logged(app):
     button(at, "Send this").click().run()
     send(at, "My answer")
     assert {e["module"] for e in store.events("turn")} == {
-        "case_coach", "case_interview_simulator", "project_storyteller", "mock_interviewer"}
+        "case_coach", "case_interview_simulator", "mock_interviewer"}
     assert "pasted_resume" in {e["case_name"] for e in store.events("turn")}
 
 

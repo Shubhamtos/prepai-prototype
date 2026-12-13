@@ -8,7 +8,8 @@ import wave
 
 from modules import guard, llm, render, schemas
 
-FILLERS = ("um", "umm", "uh", "uhh", "erm", "hmm", "you know", "i mean", "basically")
+FILLERS = ("um", "umm", "uh", "uhh", "erm", "hmm", "you know", "basically", "actually")
+CORRECTIONS = ("i mean", "sorry", "let me rephrase", "what i meant", "or rather", "scratch that")
 HEDGES = ("i think", "i feel", "i guess", "maybe", "probably", "might be", "not sure", "sort of", "kind of")
 PAUSE_SECONDS = 2.0
 # name -> (when it fits, parts). The model picks one from the question; the student doesn't.
@@ -42,17 +43,23 @@ def seconds(audio: bytes) -> float:
         return 0.0
 
 
-def long_pauses(audio: bytes) -> int:
-    """Silences of PAUSE_SECONDS or more between stretches of speech. 0 if the audio can't be read."""
+def _levels(audio: bytes) -> tuple:
+    """(loudness of each tenth of a second, samples, ok). Empty if the audio can't be read."""
     try:
         with wave.open(io.BytesIO(audio)) as w:
             if w.getsampwidth() != 2:
-                return 0
-            step = max(1, w.getframerate() // 10) * w.getnchannels()  # a tenth of a second
+                return [], [], False
+            step = max(1, w.getframerate() // 10) * w.getnchannels()
             samples = array.array("h", w.readframes(w.getnframes()))
     except (wave.Error, EOFError, ValueError):
-        return 0
+        return [], [], False
     loud = [math.sqrt(sum(x * x for x in samples[i:i + step]) / step) for i in range(0, len(samples) - step + 1, step)]
+    return loud, samples, True
+
+
+def long_pauses(audio: bytes) -> int:
+    """Silences of PAUSE_SECONDS or more between stretches of speech. 0 if the audio can't be read."""
+    loud = _levels(audio)[0]
     if not loud:
         return 0
     threshold = sorted(loud)[int(len(loud) * 0.9)] * 0.1
@@ -69,11 +76,12 @@ def delivery(transcript: str, duration: float, pauses: int = 0) -> dict:
     low = transcript.lower()
     return {"seconds": round(duration), "words": words,
             "words_per_minute": round(words * 60 / duration) if duration else None,
-            "fillers": _count(FILLERS, low), "hedges": _count(HEDGES, low), "long_pauses": pauses}
+            "fillers": _count(FILLERS, low), "hedges": _count(HEDGES, low), "long_pauses": pauses,
+            "corrections": sum(_count(CORRECTIONS, low).values()) + len(re.findall(r"\b(\w+)[ ,]+\1\b", low))}
 
 
-def confidence(d: dict) -> tuple:
-    """(1-5, reasons). One point off for each sign of hesitation."""
+def fluency(d: dict) -> tuple:
+    """(1-5, reasons). One point off for each observable sign of hesitation. Not a measure of confidence."""
     per_100 = lambda counts: 100 * sum(counts.values()) / max(d["words"], 1)
     signs = []
     if per_100(d["fillers"]) > 4 and sum(d["fillers"].values()) >= 3:
@@ -87,14 +95,33 @@ def confidence(d: dict) -> tuple:
         signs.append("rushed pace")
     if d["long_pauses"] >= 2:
         signs.append("several long pauses")
-    return 5 - len(signs), signs
+    if d["corrections"] >= 2:
+        signs.append("repeated self-corrections")
+    return max(1, 5 - len(signs)), signs
+
+
+def audio_quality(audio: bytes) -> list:
+    """Plain problems with the recording itself. Empty if none, or if it can't be read."""
+    levels, samples, _ = _levels(audio)
+    if not levels:
+        return []
+    ordered = sorted(levels)
+    speech, floor = ordered[int(len(ordered) * 0.9)], ordered[int(len(ordered) * 0.1)]
+    problems = []
+    if speech < 500:
+        problems.append("very quiet")
+    elif floor > speech * 0.25:
+        problems.append("noticeable background noise")
+    if sum(1 for x in samples if abs(x) > 32000) > len(samples) * 0.005:
+        problems.append("distorted from being too loud")
+    return problems
 
 
 def describe(d: dict) -> str:
     pace = f" at about {d['words_per_minute']} words a minute" if d["words_per_minute"] else ""
     listed = lambda counts: ", ".join(f"“{k}” ×{v}" for k, v in counts.items()) or "none counted"
     return (f"{d['seconds']} seconds, {d['words']} words{pace}. Fillers: {listed(d['fillers'])}. "
-            f"Hedges: {listed(d['hedges'])}. Long pauses: {d['long_pauses']}.")
+            f"Hedges: {listed(d['hedges'])}. Self-corrections: {d['corrections']}. Long pauses: {d['long_pauses']}.")
 
 
 def _judge(question: str, answer: str, interview: str):
@@ -113,9 +140,11 @@ def _judge(question: str, answer: str, interview: str):
 
 
 def review(question: str, answer: str, d: dict, interview: str = "") -> tuple:
-    """(markdown for the student, {"structure", "relevance", "confidence"}). `answer` is already redacted."""
-    score, signs = confidence(d)
-    scores = {"confidence": score}
+    """(markdown for the student, measures for the report). `answer` is already redacted."""
+    score, signs = fluency(d)
+    scores = {"fluency": score, "words": d["words"], "seconds": d["seconds"], "wpm": d["words_per_minute"],
+              "fillers": sum(d["fillers"].values()), "hedges": sum(d["hedges"].values()),
+              "pauses": d["long_pauses"], "corrections": d["corrections"]}
     out = ["**How that answer sounded** (practice feedback, not a grade)", ""]
     try:
         judged = _judge(question, answer, interview)
@@ -124,6 +153,7 @@ def review(question: str, answer: str, d: dict, interview: str = "") -> tuple:
     if judged and judged.parts:
         found = sum(p.present for p in judged.parts)
         scores["structure"] = round(1 + 4 * found / len(judged.parts))
+        scores["framework"], scores["parts"] = judged.framework, round(100 * found / len(judged.parts))
         out.append(f"**Structure, {judged.framework} (chosen from the question): {scores['structure']}/5**")
         flat = lambda t: " ".join(re.findall(r"\w+", t.lower()))
         for p in judged.parts:
@@ -132,9 +162,13 @@ def review(question: str, answer: str, d: dict, interview: str = "") -> tuple:
             out.append(f"- {'✅' if p.present else '❌'} {p.name}{shown}")
         out.append("")
     if judged:
-        scores["relevance"] = judged.relevance
-        out += [f"**Relevance to the question: {judged.relevance}/5.** {render.clean(judged.relevance_reason)}", ""]
-    out.append(f"**Confidence in delivery: {score}/5.** "
+        for name in ("relevance", "clarity", "professional", "completeness", "gave_example", "measurable_outcome",
+                     "asked_clarifying", "challenged", "adapted"):
+            scores[name] = getattr(judged, name)
+        out += [f"**Relevance to the question: {judged.relevance}/5.** {render.clean(judged.relevance_reason)}", "",
+                f"**Clarity {judged.clarity}/5 · Professional language {judged.professional}/5 · "
+                f"Completeness {judged.completeness}/5**", ""]
+    out.append(f"**Fluency and hesitation: {score}/5.** "
                + (f"Lowered by {', '.join(signs)}." if signs else "No signs of hesitation counted."))
     out += ["", describe(d)]
     if d["seconds"] and d["seconds"] < 30 and judged and judged.parts:

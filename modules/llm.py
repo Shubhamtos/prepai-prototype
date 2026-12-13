@@ -76,7 +76,9 @@ def _fake(expect: str, system: str) -> dict:
         "SpeechReview": {"framework": "STAR",
                          "parts": [{"name": n, "present": i < 2, "evidence": "I led the team" if i == 0 else ""}
                                    for i, n in enumerate(("Situation", "Task", "Action", "Result"))],
-                         "relevance": 4, "relevance_reason": "It deals with the question.", "improve": "End on the result."},
+                         "relevance": 4, "relevance_reason": "It deals with the question.", "clarity": 4, "professional": 4,
+                         "completeness": 3, "gave_example": True, "measurable_outcome": False, "asked_clarifying": False,
+                         "challenged": False, "adapted": False, "improve": "End on the result."},
     }[expect]
 
 

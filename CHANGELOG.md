@@ -71,3 +71,14 @@ sample draft, transcript download, star rating with comment. Changed on the way 
   looking away, head movement, shoulder tilt and hand near face. They are shown as tips, not scored or stored.
 - No emotion or confidence reading from the face. Thresholds are our own and not validated.
 - Needs internet access to cdn.jsdelivr.net and storage.googleapis.com; recording still works if they are blocked.
+
+## Interview performance report (audio and video)
+- Project Storyteller removed.
+- "Finish interview and get my report": duration, an overall score out of 100, seven area scores, strengths,
+  areas to improve, a three-step action plan, exercises and a downloadable copy. Spoken answers only.
+- Each answer is also rated for clarity, professional language, completeness, examples, measurable outcomes,
+  clarifying questions and response to challenge. Self-corrections, sound problems, eye direction, gestures,
+  framing, lighting and other faces in view are added.
+- Scores and advice are worked out by rule from those measures. Weights and cut-offs are not validated.
+- Not analysed: pronunciation and accent, appearance or clothing, background objects, interrupting the
+  interviewer (the interviewer is text), and the candidate's actual confidence.

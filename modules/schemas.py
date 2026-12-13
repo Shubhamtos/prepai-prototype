@@ -111,4 +111,12 @@ class SpeechReview(Strict):
     parts: list[Part]
     relevance: int = Field(ge=1, le=5)
     relevance_reason: str
+    clarity: int = Field(ge=1, le=5, description="how easy the answer is to follow")
+    professional: int = Field(ge=1, le=5, description="vocabulary and language suited to a job interview")
+    completeness: int = Field(ge=1, le=5, description="whether every part of the question is dealt with")
+    gave_example: bool = Field(description="gives a specific example from their own experience")
+    measurable_outcome: bool = Field(description="states a result with a number or clear measure")
+    asked_clarifying: bool = Field(description="asks the interviewer a relevant clarifying question")
+    challenged: bool = Field(description="the question pushed back on or doubted an earlier answer")
+    adapted: bool = Field(description="if challenged: the answer responds to the challenge instead of repeating")
     improve: str = Field(description="one thing to practise, without rewriting the answer")

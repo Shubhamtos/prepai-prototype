@@ -6,7 +6,7 @@ import json
 
 import jsonschema
 
-from modules import common, settings, store
+from modules import common, report, settings, store
 
 MAX_BYTES = 1_000_000
 _STRINGS = {"type": "array", "items": {"type": "string", "maxLength": 120}, "maxItems": 40}
@@ -23,7 +23,7 @@ SCHEMA = {
                            "date": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
                            "module": {"type": "string", "maxLength": 60}, "strong": _STRINGS, "weak": _STRINGS,
                            "speaking": {"type": "object", "additionalProperties": False, "properties": {
-                               k: {"type": "number"} for k in ("answers", "structure", "relevance", "confidence")}}}}},
+                               k: {"type": "number"} for k in ("answers", "overall", "structure", "relevance", "clarity", "fluency", "confidence")}}}}},
     },
 }
 
@@ -49,10 +49,13 @@ def entry(session, module_label: str, strong: list, weak: list) -> dict:
     spoken = getattr(session, "speaking", [])
     if spoken:
         row["speaking"] = {"answers": len(spoken)}
-        for measure in ("structure", "relevance", "confidence"):
+        for measure in ("structure", "relevance", "clarity", "fluency"):
             values = [s[measure] for s in spoken if measure in s]
             if values:
                 row["speaking"][measure] = round(sum(values) / len(values), 1)
+        overall = report.build(spoken, 0)["overall"]
+        if overall is not None:
+            row["speaking"]["overall"] = overall
     return row
 
 
