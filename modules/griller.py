@@ -283,6 +283,8 @@ class GrillSession(common.Session):
                 continue
             result.update(question_id=f"{self.session_id}-Q{i + 1}", answer=answer)
             self.turns_assessed.append(result)
+            interview.save(self.student_id, self.session_id, "question",
+                           {**interview.stored_record(result, self.rules, False), "module": "Resume Griller"})
 
     def end(self) -> dict:
         lines = {c["line_id"]: c["text"] for c in self.claims}

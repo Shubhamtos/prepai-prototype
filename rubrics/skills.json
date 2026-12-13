@@ -1,0 +1,906 @@
+{
+ "version": 1,
+ "categories": {
+  "AQ": "Analytical and quantitative",
+  "CO": "Communication",
+  "PS": "Problem solving and critical thinking",
+  "FK": "Functional and domain knowledge",
+  "BA": "Business and strategic acumen",
+  "LB": "Leadership and behavioural",
+  "IC": "Interview and career readiness",
+  "CC": "Case and consulting"
+ },
+ "skills": {
+  "AQ.NUM": {
+   "name": "Numerical reasoning",
+   "category": "AQ",
+   "definition": "Works correctly with numbers and ratios.",
+   "criteria": [
+    "correct arithmetic",
+    "units",
+    "sense check"
+   ]
+  },
+  "AQ.APT": {
+   "name": "Quantitative aptitude",
+   "category": "AQ",
+   "definition": "Solves quantitative problems under time limits.",
+   "criteria": [
+    "speed",
+    "accuracy",
+    "method"
+   ]
+  },
+  "AQ.DATA": {
+   "name": "Data interpretation",
+   "category": "AQ",
+   "definition": "Reads tables and charts and draws the right conclusion.",
+   "criteria": [
+    "right comparison",
+    "trend",
+    "caveat"
+   ]
+  },
+  "AQ.STAT": {
+   "name": "Statistical reasoning",
+   "category": "AQ",
+   "definition": "Reasons soundly about variation, sampling and cause.",
+   "criteria": [
+    "baseline",
+    "variation",
+    "correlation vs cause"
+   ]
+  },
+  "AQ.CALC": {
+   "name": "Business calculations",
+   "category": "AQ",
+   "definition": "Builds revenue, cost, margin and break-even sums.",
+   "criteria": [
+    "set-up",
+    "assumptions",
+    "result"
+   ]
+  },
+  "AQ.MKTSIZE": {
+   "name": "Market sizing and estimation",
+   "category": "AQ",
+   "definition": "Estimates a quantity from stated assumptions.",
+   "criteria": [
+    "driver tree",
+    "assumptions",
+    "cross-check"
+   ]
+  },
+  "AQ.FINAN": {
+   "name": "Financial analysis",
+   "category": "AQ",
+   "definition": "Analyses financial performance and returns.",
+   "criteria": [
+    "margin",
+    "cash",
+    "return",
+    "comparison"
+   ]
+  },
+  "AQ.ACC": {
+   "name": "Analytical accuracy",
+   "category": "AQ",
+   "definition": "Figures can be rebuilt and hold up.",
+   "criteria": [
+    "baseline",
+    "calculation",
+    "validation"
+   ]
+  },
+  "CO.CLEAR": {
+   "name": "Verbal clarity",
+   "category": "CO",
+   "definition": "Is easy to follow.",
+   "criteria": [
+    "plain words",
+    "clear point"
+   ]
+  },
+  "CO.ARTIC": {
+   "name": "Articulation",
+   "category": "CO",
+   "definition": "Expresses ideas precisely.",
+   "criteria": [
+    "precise vocabulary"
+   ]
+  },
+  "CO.STRUCT": {
+   "name": "Structured communication",
+   "category": "CO",
+   "definition": "Orders points logically.",
+   "criteria": [
+    "opening",
+    "sequence",
+    "close"
+   ]
+  },
+  "CO.CONCISE": {
+   "name": "Conciseness",
+   "category": "CO",
+   "definition": "Says what is needed without repetition.",
+   "criteria": [
+    "no padding"
+   ]
+  },
+  "CO.LISTEN": {
+   "name": "Listening and comprehension",
+   "category": "CO",
+   "definition": "Understands and answers what was asked.",
+   "criteria": [
+    "addresses the question",
+    "picks up the core issue"
+   ]
+  },
+  "CO.LOGIC": {
+   "name": "Logical explanation",
+   "category": "CO",
+   "definition": "Links claims to reasons.",
+   "criteria": [
+    "cause and effect"
+   ]
+  },
+  "CO.EXEC": {
+   "name": "Executive communication",
+   "category": "CO",
+   "definition": "Leads with the answer and supports it.",
+   "criteria": [
+    "answer first",
+    "so-what"
+   ]
+  },
+  "CO.PRESENT": {
+   "name": "Presentation effectiveness",
+   "category": "CO",
+   "definition": "Presents to an audience well.",
+   "criteria": [
+    "flow",
+    "emphasis",
+    "timing"
+   ]
+  },
+  "CO.COMPLEX": {
+   "name": "Explaining complex ideas",
+   "category": "CO",
+   "definition": "Makes a difficult matter plain.",
+   "criteria": [
+    "simplification without error"
+   ]
+  },
+  "PS.DECOMP": {
+   "name": "Problem decomposition",
+   "category": "PS",
+   "definition": "Breaks a problem into parts.",
+   "criteria": [
+    "sensible branches",
+    "priority"
+   ]
+  },
+  "PS.ROOT": {
+   "name": "Root-cause analysis",
+   "category": "PS",
+   "definition": "Finds causes rather than symptoms.",
+   "criteria": [
+    "data",
+    "drill-down"
+   ]
+  },
+  "PS.REASON": {
+   "name": "Logical reasoning",
+   "category": "PS",
+   "definition": "Argues validly from evidence.",
+   "criteria": [
+    "no leaps"
+   ]
+  },
+  "PS.HYPO": {
+   "name": "Hypothesis development",
+   "category": "PS",
+   "definition": "States a testable view and updates it.",
+   "criteria": [
+    "hypothesis",
+    "test"
+   ]
+  },
+  "PS.CRIT": {
+   "name": "Critical evaluation",
+   "category": "PS",
+   "definition": "Questions assumptions and evidence.",
+   "criteria": [
+    "assumptions",
+    "limits"
+   ]
+  },
+  "PS.ALTS": {
+   "name": "Alternative generation",
+   "category": "PS",
+   "definition": "Offers realistic options.",
+   "criteria": [
+    "options",
+    "comparison"
+   ]
+  },
+  "PS.DECIDE": {
+   "name": "Decision-making",
+   "category": "PS",
+   "definition": "Chooses and defends a course.",
+   "criteria": [
+    "criteria",
+    "trade-off",
+    "follow-through"
+   ]
+  },
+  "FK.OPS": {
+   "name": "Operations management",
+   "category": "FK",
+   "definition": "Capacity, quality, lean and planning concepts.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.SCM": {
+   "name": "Supply chain management",
+   "category": "FK",
+   "definition": "Procurement, inventory, logistics and suppliers.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.FIN": {
+   "name": "Finance",
+   "category": "FK",
+   "definition": "Financial concepts and valuation basics.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.MKT": {
+   "name": "Marketing",
+   "category": "FK",
+   "definition": "Consumer, brand and channel concepts.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.HR": {
+   "name": "Human resources",
+   "category": "FK",
+   "definition": "People processes and policy.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.STRAT": {
+   "name": "Strategy",
+   "category": "FK",
+   "definition": "Strategy concepts and tools.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.CONS": {
+   "name": "Consulting fundamentals",
+   "category": "FK",
+   "definition": "How consulting problems are approached.",
+   "criteria": [
+    "accurate and applied"
+   ]
+  },
+  "FK.IND": {
+   "name": "Industry knowledge",
+   "category": "FK",
+   "definition": "Knows how the industry works.",
+   "criteria": [
+    "players",
+    "economics"
+   ]
+  },
+  "FK.DIGITAL": {
+   "name": "Digital transformation",
+   "category": "FK",
+   "definition": "Uses digital tools to change a process.",
+   "criteria": [
+    "feasible",
+    "benefit",
+    "adoption"
+   ]
+  },
+  "FK.ROLE": {
+   "name": "Role-specific technical knowledge",
+   "category": "FK",
+   "definition": "Knowledge the target role needs.",
+   "criteria": [
+    "method",
+    "why chosen",
+    "limits"
+   ]
+  },
+  "BA.COMM": {
+   "name": "Commercial awareness",
+   "category": "BA",
+   "definition": "Sees what makes money and why.",
+   "criteria": [
+    "customers",
+    "price",
+    "cost"
+   ]
+  },
+  "BA.JUDGE": {
+   "name": "Business judgement",
+   "category": "BA",
+   "definition": "Weighs what matters and what is feasible.",
+   "criteria": [
+    "priorities",
+    "feasibility"
+   ]
+  },
+  "BA.STRATTH": {
+   "name": "Strategic thinking",
+   "category": "BA",
+   "definition": "Takes a longer view and makes choices.",
+   "criteria": [
+    "position",
+    "choices"
+   ]
+  },
+  "BA.MARKET": {
+   "name": "Market and competitor understanding",
+   "category": "BA",
+   "definition": "Understands demand and rivals.",
+   "criteria": [
+    "segments",
+    "rivals",
+    "response"
+   ]
+  },
+  "BA.PROFIT": {
+   "name": "Revenue and profitability understanding",
+   "category": "BA",
+   "definition": "Separates revenue, margin and cash.",
+   "criteria": [
+    "profit drivers"
+   ]
+  },
+  "BA.IMPACT": {
+   "name": "Business impact assessment",
+   "category": "BA",
+   "definition": "Says why an outcome mattered.",
+   "criteria": [
+    "scale",
+    "value",
+    "durability"
+   ]
+  },
+  "BA.RISK": {
+   "name": "Risk assessment",
+   "category": "BA",
+   "definition": "Identifies and handles risks.",
+   "criteria": [
+    "risk",
+    "mitigation"
+   ]
+  },
+  "LB.OWN": {
+   "name": "Ownership and accountability",
+   "category": "LB",
+   "definition": "Separates own decisions and answers for results.",
+   "criteria": [
+    "own actions",
+    "accountability"
+   ]
+  },
+  "LB.TEAM": {
+   "name": "Teamwork",
+   "category": "LB",
+   "definition": "Works with others to a result.",
+   "criteria": [
+    "own part",
+    "others' part"
+   ]
+  },
+  "LB.STAKE": {
+   "name": "Stakeholder management",
+   "category": "LB",
+   "definition": "Understands and aligns interests.",
+   "criteria": [
+    "interests",
+    "communication"
+   ]
+  },
+  "LB.CONFLICT": {
+   "name": "Conflict resolution",
+   "category": "LB",
+   "definition": "Handles disagreement constructively.",
+   "criteria": [
+    "other view",
+    "settlement"
+   ]
+  },
+  "LB.LEAD": {
+   "name": "Leadership",
+   "category": "LB",
+   "definition": "Sets direction and develops people.",
+   "criteria": [
+    "direction",
+    "motivation"
+   ]
+  },
+  "LB.INIT": {
+   "name": "Initiative and execution",
+   "category": "LB",
+   "definition": "Starts and finishes things.",
+   "criteria": [
+    "plan",
+    "obstacles",
+    "delivery"
+   ]
+  },
+  "LB.ADAPT": {
+   "name": "Adaptability",
+   "category": "LB",
+   "definition": "Changes course when facts change.",
+   "criteria": [
+    "adjustment"
+   ]
+  },
+  "LB.NEG": {
+   "name": "Negotiation",
+   "category": "LB",
+   "definition": "Reaches terms both sides accept.",
+   "criteria": [
+    "interests",
+    "concessions"
+   ]
+  },
+  "LB.AMBIG": {
+   "name": "Judgement under ambiguity",
+   "category": "LB",
+   "definition": "Acts sensibly without full information.",
+   "criteria": [
+    "assumptions",
+    "fallback"
+   ]
+  },
+  "LB.LEARN": {
+   "name": "Learning agility",
+   "category": "LB",
+   "definition": "Draws lessons and applies them.",
+   "criteria": [
+    "lesson",
+    "change made"
+   ]
+  },
+  "LB.ETHIC": {
+   "name": "Ethical and professional judgement",
+   "category": "LB",
+   "definition": "Acts honestly and fairly.",
+   "criteria": [
+    "dilemma",
+    "principle",
+    "action"
+   ]
+  },
+  "IC.CVDEF": {
+   "name": "Resume defence",
+   "category": "IC",
+   "definition": "CV claims hold up when probed.",
+   "criteria": [
+    "coherent",
+    "specific",
+    "consistent"
+   ]
+  },
+  "IC.PROJ": {
+   "name": "Project explanation",
+   "category": "IC",
+   "definition": "Explains a project and own method.",
+   "criteria": [
+    "context",
+    "method",
+    "result"
+   ]
+  },
+  "IC.MOTIV": {
+   "name": "Career motivation",
+   "category": "IC",
+   "definition": "Gives credible reasons for a career choice.",
+   "criteria": [
+    "specific reasons"
+   ]
+  },
+  "IC.SELF": {
+   "name": "Self-awareness",
+   "category": "IC",
+   "definition": "Knows own strengths and shortfalls.",
+   "criteria": [
+    "candid",
+    "example"
+   ]
+  },
+  "IC.ACHIEVE": {
+   "name": "Achievement articulation",
+   "category": "IC",
+   "definition": "States achievements with evidence.",
+   "criteria": [
+    "result",
+    "own part",
+    "measure"
+   ]
+  },
+  "IC.FOLLOW": {
+   "name": "Handling follow-up questions",
+   "category": "IC",
+   "definition": "Adds substance when probed.",
+   "criteria": [
+    "answers the probe",
+    "consistent"
+   ]
+  },
+  "IC.COMPANY": {
+   "name": "Company awareness",
+   "category": "IC",
+   "definition": "Knows the employer applied to.",
+   "criteria": [
+    "facts",
+    "fit"
+   ]
+  },
+  "IC.ROLEU": {
+   "name": "Role understanding",
+   "category": "IC",
+   "definition": "Knows what the role involves.",
+   "criteria": [
+    "duties",
+    "skills"
+   ]
+  },
+  "IC.BEHAV": {
+   "name": "Behavioural interview performance",
+   "category": "IC",
+   "definition": "Answers experience questions with real examples.",
+   "criteria": [
+    "context",
+    "action",
+    "result"
+   ]
+  },
+  "CC.STRUCTP": {
+   "name": "Case problem structuring",
+   "category": "CC",
+   "definition": "Lays out a case before solving it.",
+   "criteria": [
+    "structure",
+    "priority"
+   ]
+  },
+  "CC.MECE": {
+   "name": "MECE thinking and issue trees",
+   "category": "CC",
+   "definition": "Splits without overlap or gaps.",
+   "criteria": [
+    "exhaustive",
+    "exclusive"
+   ]
+  },
+  "CC.HDT": {
+   "name": "Hypothesis-driven case work",
+   "category": "CC",
+   "definition": "Lets a hypothesis steer the case.",
+   "criteria": [
+    "early view",
+    "test"
+   ]
+  },
+  "CC.FRAME": {
+   "name": "Framework application",
+   "category": "CC",
+   "definition": "Adapts a framework to the case.",
+   "criteria": [
+    "fit",
+    "adaptation"
+   ]
+  },
+  "CC.QCASE": {
+   "name": "Quantitative case analysis",
+   "category": "CC",
+   "definition": "Runs the numbers in a case.",
+   "criteria": [
+    "set-up",
+    "calculation",
+    "insight"
+   ]
+  },
+  "CC.SYNTH": {
+   "name": "Synthesis",
+   "category": "CC",
+   "definition": "Pulls findings into an answer.",
+   "criteria": [
+    "so-what"
+   ]
+  },
+  "CC.RECO": {
+   "name": "Recommendation development",
+   "category": "CC",
+   "definition": "Gives an actionable recommendation.",
+   "criteria": [
+    "action",
+    "reason",
+    "risk"
+   ]
+  },
+  "CC.GUIDE": {
+   "name": "Using interviewer guidance",
+   "category": "CC",
+   "definition": "Takes hints and new data.",
+   "criteria": [
+    "integrates",
+    "adjusts"
+   ]
+  }
+ },
+ "sources": {
+  "relevance": [
+   "CO.LISTEN"
+  ],
+  "structure": [
+   "CO.STRUCT"
+  ],
+  "examples": [
+   "IC.BEHAV",
+   "IC.ACHIEVE"
+  ],
+  "ownership": [
+   "LB.OWN"
+  ],
+  "knowledge": [
+   "FK.ROLE"
+  ],
+  "problem_solving": [
+   "PS.REASON",
+   "PS.DECIDE"
+  ],
+  "communication": [
+   "CO.CLEAR",
+   "CO.CONCISE"
+  ],
+  "reflection": [
+   "IC.SELF",
+   "LB.LEARN"
+  ],
+  "adaptability": [
+   "LB.ADAPT",
+   "IC.FOLLOW"
+  ],
+  "problem_structuring": [
+   "CC.STRUCTP",
+   "PS.DECOMP"
+  ],
+  "quant_reasoning": [
+   "AQ.NUM",
+   "CC.QCASE"
+  ],
+  "business_judgement": [
+   "BA.JUDGE"
+  ],
+  "hypothesis": [
+   "CC.HDT",
+   "PS.HYPO"
+  ],
+  "synthesis": [
+   "CC.SYNTH",
+   "CO.EXEC"
+  ],
+  "creativity": [
+   "PS.ALTS"
+  ],
+  "guidance_adaptability": [
+   "CC.GUIDE",
+   "LB.ADAPT"
+  ],
+  "functional_ops": [
+   "FK.OPS",
+   "FK.SCM"
+  ],
+  "analytical": [
+   "PS.ROOT",
+   "PS.REASON"
+  ],
+  "process_excellence": [
+   "FK.OPS"
+  ],
+  "supply_chain_business": [
+   "FK.SCM",
+   "BA.COMM"
+  ],
+  "quant_decision": [
+   "AQ.ACC",
+   "AQ.DATA"
+  ],
+  "stakeholder_team": [
+   "LB.STAKE",
+   "LB.TEAM"
+  ],
+  "strategic": [
+   "BA.STRATTH",
+   "FK.STRAT"
+  ],
+  "financial_acumen": [
+   "BA.PROFIT",
+   "AQ.FINAN"
+  ],
+  "decision_making": [
+   "PS.DECIDE",
+   "LB.AMBIG"
+  ],
+  "people_leadership": [
+   "LB.LEAD"
+  ],
+  "stakeholder": [
+   "LB.STAKE"
+  ],
+  "execution": [
+   "LB.INIT"
+  ],
+  "adaptability_learning": [
+   "LB.ADAPT",
+   "LB.LEARN"
+  ],
+  "influence": [
+   "CO.EXEC"
+  ],
+  "credibility": [
+   "IC.CVDEF"
+  ],
+  "individual_ownership": [
+   "LB.OWN",
+   "IC.CVDEF"
+  ],
+  "technical_depth": [
+   "IC.PROJ",
+   "FK.ROLE"
+  ],
+  "quant_validation": [
+   "AQ.ACC"
+  ],
+  "business_impact": [
+   "BA.IMPACT"
+  ],
+  "cv_consistency": [
+   "IC.CVDEF"
+  ],
+  "followups": [
+   "IC.FOLLOW"
+  ],
+  "leadership": [
+   "LB.LEAD"
+  ],
+  "conflict": [
+   "LB.CONFLICT"
+  ],
+  "resilience": [
+   "LB.ADAPT"
+  ],
+  "failure_learning": [
+   "LB.LEARN",
+   "IC.SELF"
+  ],
+  "ethics": [
+   "LB.ETHIC"
+  ],
+  "case.R1": [
+   "PS.DECOMP"
+  ],
+  "case.R2": [
+   "PS.CRIT"
+  ],
+  "case.R3": [
+   "AQ.CALC"
+  ],
+  "case.R4": [
+   "CC.FRAME"
+  ],
+  "case.R5": [
+   "CC.RECO",
+   "BA.RISK"
+  ]
+ },
+ "tracks": {
+  "consulting": {
+   "name": "Consulting",
+   "weights": {
+    "CC.STRUCTP": 20,
+    "AQ.NUM": 15,
+    "CC.QCASE": 10,
+    "BA.JUDGE": 15,
+    "CC.HDT": 10,
+    "CC.SYNTH": 10,
+    "CO.STRUCT": 10,
+    "CO.CLEAR": 10
+   }
+  },
+  "operations": {
+   "name": "Operations and supply chain",
+   "weights": {
+    "FK.OPS": 20,
+    "FK.SCM": 20,
+    "AQ.DATA": 15,
+    "PS.ROOT": 15,
+    "PS.REASON": 10,
+    "LB.INIT": 10,
+    "LB.OWN": 10
+   }
+  },
+  "finance": {
+   "name": "Finance",
+   "weights": {
+    "FK.FIN": 30,
+    "AQ.NUM": 20,
+    "AQ.FINAN": 25,
+    "BA.PROFIT": 15,
+    "BA.COMM": 10
+   }
+  },
+  "marketing": {
+   "name": "Marketing",
+   "weights": {
+    "FK.MKT": 25,
+    "BA.MARKET": 20,
+    "BA.COMM": 15,
+    "PS.ALTS": 15,
+    "BA.JUDGE": 10,
+    "CO.CLEAR": 15
+   }
+  },
+  "general_management": {
+   "name": "General management",
+   "weights": {
+    "BA.STRATTH": 20,
+    "LB.LEAD": 20,
+    "PS.DECIDE": 15,
+    "BA.PROFIT": 15,
+    "LB.INIT": 15,
+    "LB.STAKE": 15
+   }
+  }
+ },
+ "settings": {
+  "threshold": 3.0,
+  "critical": 2.5,
+  "recent_attempts": 3,
+  "change": 0.25,
+  "min_coverage": 40,
+  "min_attempts": 2,
+  "strong_index": 75,
+  "near_index": 65,
+  "developing_index": 50,
+  "target_assessments": 3,
+  "active_days": 30,
+  "retention_days": 730,
+  "bands": [
+   [
+    4.6,
+    "Advanced"
+   ],
+   [
+    4.0,
+    "Strong"
+   ],
+   [
+    3.0,
+    "Competent"
+   ],
+   [
+    2.0,
+    "Developing"
+   ],
+   [
+    0,
+    "Significant development required"
+   ]
+  ]
+ }
+}

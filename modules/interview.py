@@ -27,7 +27,8 @@ def save(student_id: str, session_id: str, kind: str, data: dict) -> None:
 
 def stored_record(result: dict, rubric: dict, keep_evidence: bool) -> dict:
     """What goes to the database. The answer itself is never stored; quotes only if the student opted in."""
-    dims = {k: {f: d[f] for f in ("dimension", "weight", "score", "weighted_points", "confidence")}
+    dims = {k: {f: d[f] for f in ("dimension", "weight", "score", "weighted_points", "confidence", "strength",
+                                  "improvement_area")}
             | ({f: d[f] for f in ("evidence", "rationale")} if keep_evidence else {})
             for k, d in result["dimensions"].items()}
     return {"rubric_id": rubric["id"], "version": rubric["version"], "category": result["category"],

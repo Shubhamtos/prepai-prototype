@@ -3,7 +3,7 @@ import hashlib
 import json
 import statistics
 
-from modules import case_coach, common, llm, policy, render, schemas, store
+from modules import case_coach, common, llm, policy, records, render, schemas, store
 
 RUNS = 3
 
@@ -69,6 +69,7 @@ def grade(session) -> str:
         return common.FALLBACK
     session.log("grade")
     session.assists.add("grade")
+    records.record_case_grade(session.student_id, session.session_id, session.case_name, result["scores"])
     return render.grade(session, result["scores"], result["reasons"], result["spread"])
 
 

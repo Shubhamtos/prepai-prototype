@@ -1,3 +1,11 @@
+# Changelog: placement intelligence
+
+- Placement Office dashboard (`?office=1`) with nine pages, drill-down to students, Excel/CSV/PDF reports, roster,
+  access log, and a fictional batch of 100 (docs/placement.md).
+- Student skill dashboard under My progress, sharing consent, and a way to dispute a score.
+- Scores from mock interviews, CV grilling, case interviews (sharing students only) and case practice grades
+  feed one skill dictionary of 69 skills.
+
 # Changelog: mock interview rubric engine
 
 - Every mock interview and CV grilling answer is classified, then scored 1-5 on only the dimensions that fit the

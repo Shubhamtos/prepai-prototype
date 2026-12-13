@@ -7,6 +7,7 @@ import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
 from modules import assessor, camera, dashboard, faculty, griller_ui, guard, interview, llm, mock_interviewer, policy
+from modules import evaluator, office, records, rubrics, student_view
 from modules import griller
 from modules import privacy, progress, scorecard
 from modules import report, reports, ui, voice
@@ -29,7 +30,8 @@ MODULES = {
 }
 STORED = ("**What is stored on the server:** date, module, case, a session id and a pseudonym; turn counts and "
           "rubric codes; the coach's short notes on gaps and unsupported claims; private interviewer notes; your "
-          "reflection answers, star rating and comment. Practice scores and their reasons are kept against a fingerprint of the draft, so "
+          "reflection answers, star rating and comment. If your college has added you to its roster and you tick "
+          "Share with the Placement Office, your scores are shown to them under your name. Practice scores and their reasons are kept against a fingerprint of the draft, so "
           "the same draft scores the same. For spoken answers, only the ratings. For mock interviews and CV grilling, "
           "the scores, weights and rubric version; quotes from your answers only if you tick that box. Those notes can paraphrase what you wrote.\n\n**Not stored:** your "
           "drafts, messages, pasted text or recordings.")
@@ -194,6 +196,22 @@ def voice_answer(session):
             spoken_answer(session, audio.getvalue())
 
 
+def share_case_interview(session):
+    """For students sharing with the Placement Office, a finished case interview is scored on the consulting rubric."""
+    if session.student_id not in records.consented() or not session.student_texts:
+        return
+    rules = rubrics.active("consulting")
+
+    def assess():
+        return evaluator.assess(rules, f"Case interview: {pretty(session.case_name)}", "\n".join(session.student_texts),
+                                "case interview", {}, category="consulting_case")
+
+    result = ask_model(assess)
+    if result:
+        interview.save(session.student_id, session.session_id, "question",
+                       {**interview.stored_record(result, rules, False), "module": "Case Interview Simulator"})
+
+
 def finish(session, label: str):
     result = ask_model(session.end)
     if result is None:
@@ -201,6 +219,8 @@ def finish(session, label: str):
     session.summary, session.pending = result["summary"], None
     session.ended = time.time()
     record(session, label, result["strong"], result["weak"])
+    if label == "Case Interview Simulator":
+        share_case_interview(session)
     st.rerun()
 
 
@@ -254,6 +274,7 @@ def show_progress():
         except ValueError as e:
             st.error(str(e))
     history = st.session_state.progress
+    student_view.show(st.session_state.student_id)
     dashboard.show(history)
     if not history:
         st.info("Nothing yet. Practise in any module and come back.")
@@ -300,6 +321,19 @@ for name, value in (("progress", []), ("sessions", {}), ("mock_section", TABS[0]
                     ("student_id", uuid.uuid4().hex[:12])):
     st.session_state.setdefault(name, value)
 
+def identify():
+    """The faculty-issued code that links a student's work across visits, and their sharing choice."""
+    code = st.text_input("Pilot code (optional)", help="Links your sessions across visits under a pseudonym.",
+                         key="pilot_code")
+    if code.strip():
+        st.session_state.student_id = progress.student_id(code)
+    student_view.consent_box(st.session_state.student_id)
+
+
+if "office" in st.query_params:
+    office.page()
+    st.stop()
+
 if "faculty" in st.query_params:
     faculty.page()
     st.stop()
@@ -312,6 +346,8 @@ for old_key, old in st.session_state.sessions.items():
         auto_end(old_key, old)
 
 if module_label == PROGRESS:
+    with st.sidebar:
+        identify()
     show_progress()
 else:
     mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
@@ -329,9 +365,7 @@ else:
                 st.text_input("Target role (optional)", max_chars=80, key="iv_role"),
                 st.checkbox("Save quotes from my answers with my scores", key="iv_keep",
                             help="Scores are saved either way. Quotes are only saved if you tick this."))
-        code = st.text_input("Pilot code (optional)", help="Links your sessions across visits under a pseudonym.")
-        if code.strip():
-            st.session_state.student_id = progress.student_id(code)
+        identify()
         with st.expander("What is stored"):
             st.markdown(STORED)
 

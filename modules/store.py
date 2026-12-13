@@ -20,6 +20,13 @@ SCHEMA = (
     "note TEXT, data TEXT)",
     "CREATE TABLE IF NOT EXISTS assessments (date TEXT, student_id TEXT, session_id TEXT, rubric_id TEXT, "
     "version INTEGER, kind TEXT, data TEXT)",
+    "CREATE TABLE IF NOT EXISTS students (student_id TEXT PRIMARY KEY, data TEXT)",
+    "CREATE TABLE IF NOT EXISTS consents (student_id TEXT PRIMARY KEY, date TEXT, active INTEGER)",
+    "CREATE TABLE IF NOT EXISTS flags (id TEXT PRIMARY KEY, student_id TEXT, session_id TEXT, skill_id TEXT, "
+    "note TEXT, status TEXT, date TEXT)",
+    "CREATE TABLE IF NOT EXISTS access_log (ts TEXT, role TEXT, action TEXT, student_id TEXT)",
+    "CREATE TABLE IF NOT EXISTS placement_config (version INTEGER, created TEXT, note TEXT, data TEXT)",
+    "CREATE INDEX IF NOT EXISTS assessments_student ON assessments (student_id, date)",
 )
 _ready = set()
 

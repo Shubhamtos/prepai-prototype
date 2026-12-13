@@ -45,6 +45,9 @@ placeholder content. The rubric anchors and the interview-module rubrics are dra
 ## Mock interview scoring
 See [docs/scoring.md](docs/scoring.md). Each answer takes two model calls.
 
+## Placement intelligence
+See [docs/placement.md](docs/placement.md).
+
 ## Limits
 Redaction (patterns, employer list, spaCy names) misses some names. Voice recordings reach Google unredacted,
 after consent. Pasted text is filtered for instructions to the model, which cannot catch every wording.
