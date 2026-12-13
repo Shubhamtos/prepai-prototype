@@ -108,6 +108,19 @@ def get_model(system_instruction: str, temperature: float = 0.3):
     ))
 
 
+def transcribe(data: bytes, mime_type: str) -> str:
+    """Read the text out of an image or scanned PDF with Gemini vision."""
+    if is_mock():
+        return "[mock transcription] We should enter the tier-2 city because the market is big."
+    genai = _configure()
+    m = genai.GenerativeModel(MODEL_NAME, generation_config={"temperature": 0})
+    r = _retry(lambda: m.generate_content([
+        {"mime_type": mime_type, "data": data},
+        "Transcribe all the text in this document exactly as written. Output only the text, no commentary.",
+    ]))
+    return r.text.strip()
+
+
 def generate_json(prompt: str):
     """One-shot JSON helper for gap extraction and answer-key matching.
     Returns parsed JSON, or None in mock mode / on failure (callers fall back)."""
