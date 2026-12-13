@@ -73,14 +73,32 @@ def _fake_cv(expect: str, message: str) -> dict:
         return {"quality": "partial", "claim_id": allowed.group(1).split(", ")[0] if allowed else "PROFILE",
                 "dimension": "ownership", "reaction": "Understood.",
                 "question": _FAKE_QUESTIONS[len(SENT) % len(_FAKE_QUESTIONS)]}
-    names = re.findall(r"never tested: (.+?)\. Suggest", message)
-    return {"criteria": [{"name": n, "score": 3, "reason": "Partly shown."} for n in names[0].split("; ")],
-            "wording": [], "practice_questions": ["What was your own part?"]}
+    return {"wording": [], "practice_questions": ["What was your own part?"]}
+
+
+def _fake_assessment(expect: str, system: str, message: str) -> dict:
+    n = len(SENT)
+    if expect == "NextQuestion":
+        return {"question": "Tell me about a time you fixed a problem at work?"}
+    if expect == "Classification":
+        ids = system.split("dimension ids: ")[1].split("\n")[0].split(", ")
+        return {"category": "behavioural", "primary_competency": ids[0], "difficulty": 3,
+                "expected_criteria": ["own actions", "a result"]}
+    answer = message.split("<answer>\n")[1].split("\n</answer>")[0]
+    keys = re.findall(r"^- id=(\w+) ", system, re.M)
+    return {"dimensions": [{"id": k, "insufficient_evidence": False, "score": 3, "evidence": [answer[:40]],
+                            "rationale": "Adequate, without enough evidence for a four.", "strength": "Clear point.",
+                            "improve": "Give the measured result."} for k in keys],
+            "strengths": ["Answered the question."], "improvements": ["Quantify the result."], "tip": "Name the number.",
+            "follow_up": f"{_FAKE_QUESTIONS[n % len(_FAKE_QUESTIONS)]}",
+            "new_question": f"{_FAKE_QUESTIONS[(n + 3) % len(_FAKE_QUESTIONS)]}"}
 
 
 def _fake(expect: str, system: str, message: str = "") -> dict:
     codes = re.findall(r"^#{1,4}\s*([A-Z]\d+)\s*:", system, re.M) or ["R1"]
     a, b = codes[0], codes[-1]
+    if expect in ("NextQuestion", "Classification", "Evaluation"):
+        return _fake_assessment(expect, system, message)
     if expect in ("ClaimMap", "GrillTurn", "Scorecard"):
         return _fake_cv(expect, message)
     return {

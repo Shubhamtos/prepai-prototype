@@ -118,13 +118,11 @@ def test_scorecard_cannot_add_figures():
     s = griller.GrillSession(ranked, "\n".join(lines.values()), "Moderate", "Full CV", {})
     s.open()
     s.send("I led it.")
-    made_up = {"criteria": [{"name": n, "score": 4, "reason": "r"} for n in griller.CRITERIA],
-               "wording": [{"line_id": ranked[0]["line_id"], "suggestion": "Saved Rs 80 Cr"}], "practice_questions": []}
+    made_up = {"wording": [{"line_id": ranked[0]["line_id"], "suggestion": "Saved Rs 80 Cr"}], "practice_questions": []}
+    s._assess_answers()
     llm.MOCK_QUEUE[:] = [json.dumps(made_up)] * 2
     s.end()
-    assert s.scorecard is None
-    s.end()
-    assert s.defence == 60
+    assert s.scorecard is None and s.report["rubric_id"] == "resume" and s.defence == 60
     assert progress.entry(s, "Resume Griller", [], [])["speaking"]["cv_defence"] == 60
 
 
@@ -151,6 +149,7 @@ def test_screens_from_upload_to_scorecard_and_delete(app):
     button(at, "Send this").click().run()
     button(at, "🏁 Finish and get my CV Defence Scorecard").click().run()
     assert not at.exception and any(h.value == "CV Defence Scorecard" for h in at.subheader)
+    assert any(h.value == "Interview scorecard" for h in at.subheader)
     button(at, "🗑️ Delete my CV and results").click().run()
     assert "cv" not in at.session_state and ("Resume Griller", "cv") not in at.session_state.sessions
 

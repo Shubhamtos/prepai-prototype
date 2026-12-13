@@ -82,7 +82,8 @@ def build(answers: list, minutes: float) -> dict:
         setup += [p for p in _setup(camera_numbers) if p not in setup]
     return {"answers": len(answers), "minutes": max(0, round(minutes)),
             "spoken_minutes": round(sum(a.get("seconds", 0) for a in answers) / 60, 1),
-            "scores": scores, "overall": _mean(list(scores.values())), "facts": facts, "setup": setup,
+            "scores": scores, "overall": _mean([v for k, v in scores.items() if k != "Non-verbal presentation"]),
+            "facts": facts, "setup": setup,
             **_advice(scores, answers, judged, setup)}
 
 

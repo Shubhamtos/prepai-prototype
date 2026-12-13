@@ -48,5 +48,6 @@ def test_camera_needs_consent_and_shows_in_the_review(app):
     at.run()
     button(at, "Send this").click().run()
     assert not at.exception
-    review = at.session_state.sessions[("Mock Interviewer", "behavioural")].history[-1]
-    assert review[0] == "review" and "On camera" in review[1]
+    history = at.session_state.sessions[("Mock Interviewer", "behavioural")].history
+    text = next(t for role, t in history if role == "review")
+    assert "On camera" in text and "Delivery" in text and "Relevance to the question" not in text

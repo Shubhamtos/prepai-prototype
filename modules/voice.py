@@ -139,15 +139,22 @@ def _judge(question: str, answer: str, interview: str):
     return llm.structured(chat, message, schemas.SpeechReview, check)
 
 
-def review(question: str, answer: str, d: dict, interview: str = "") -> tuple:
+SIGNPOSTS = ("first", "firstly", "second", "secondly", "third", "then", "finally", "for example", "as a result",
+             "to summarise", "in summary", "because")
+
+
+def review(question: str, answer: str, d: dict, interview: str = "", judge: bool = True) -> tuple:
     """(markdown for the student, measures for the report). `answer` is already redacted."""
     score, signs = fluency(d)
     scores = {"fluency": score, "words": d["words"], "seconds": d["seconds"], "wpm": d["words_per_minute"],
               "fillers": sum(d["fillers"].values()), "hedges": sum(d["hedges"].values()),
               "pauses": d["long_pauses"], "corrections": d["corrections"]}
     out = ["**How that answer sounded** (practice feedback, not a grade)", ""]
+    if not judge:  # content is scored by the rubric, so only delivery is described here
+        out = ["**Delivery** (kept separate from your content score)", ""]
+        scores["signposts"] = sum(_count(SIGNPOSTS, answer.lower()).values())
     try:
-        judged = _judge(question, answer, interview)
+        judged = _judge(question, answer, interview) if judge else None
     except Exception:  # the counted measures are still worth showing
         judged = None
     if judged and judged.parts:
@@ -175,6 +182,9 @@ def review(question: str, answer: str, d: dict, interview: str = "") -> tuple:
         out.append("\nUnder 30 seconds is usually too short to cover a full structure.")
     elif d["seconds"] > 150:
         out.append("\nOver two and a half minutes is long for one answer. Practise a shorter version.")
-    out.append(f"\n**Practise next:** {render.clean(judged.improve)}" if judged else
-               "\nStructure and relevance could not be checked this time.")
+    if not judge:
+        out.append(f"\nSignposting phrases: {scores['signposts']}. Speech intelligibility is not measured.")
+    else:
+        out.append(f"\n**Practise next:** {render.clean(judged.improve)}" if judged else
+                   "\nStructure and relevance could not be checked this time.")
     return "\n".join(out), scores

@@ -3,7 +3,7 @@ import datetime as dt
 
 import streamlit as st
 
-from modules import case_coach, policy, reports, settings
+from modules import calibration, case_coach, policy, reports, rubrics, settings
 
 MAX_ATTEMPTS = 5
 
@@ -87,12 +87,70 @@ def _learning_tab():
     st.download_button("Download learning CSV", reports.to_csv(rows), "prepai_learning.csv", "text/csv")
 
 
+def _rubrics_tab():
+    rubric_id = st.selectbox("Rubric", rubrics.ids(), format_func=lambda r: rubrics.active(r)["name"], key="rb_id")
+    saved = rubrics.versions(rubric_id)
+    version = st.selectbox("Version", [v["version"] for v in saved], key=f"rb_v_{rubric_id}", format_func=lambda n: next(
+        f"v{n}{' (active)' if v['active'] else ''} · {v['created']} {v['note']}" for v in saved if v["version"] == n))
+    rubric = rubrics.get(rubric_id, version)
+    st.caption("Saving makes a new active version. Past scores keep the version they were given under.")
+    with st.form(f"rb_form_{rubric_id}_{version}"):
+        for key, d in rubric["dimensions"].items():
+            with st.expander(f"{d['name']} · {d['weight']}%"):
+                k = f"rb_{rubric_id}_{version}_{key}"
+                d["weight"] = st.number_input("Weight %", 0, 100, d["weight"], key=k + "w")
+                d["definition"] = st.text_area("Definition", d["definition"], key=k + "d")
+                for n, level in enumerate(rubrics.LEVELS):
+                    d["anchors"][n] = st.text_input(f"{n + 1} · {level}", d["anchors"][n], key=f"{k}a{n}")
+                d["strong_evidence"] = st.text_input("Strong example", d["strong_evidence"], key=k + "s")
+                d["weak_evidence"] = st.text_input("Weak example", d["weak_evidence"], key=k + "x")
+        note = st.text_input("What changed", max_chars=100)
+        if st.form_submit_button("Save as a new version"):
+            try:
+                st.success(f"Saved and activated version {rubrics.save(rubric, note)}.")
+            except ValueError as e:
+                st.error(str(e))
+    current = next(v for v in saved if v["version"] == version)
+    if not current["active"] and st.button("Make this version active"):
+        rubrics.activate(rubric_id, version)
+        st.rerun()
+    if version != 1 and current["active"] and st.button("Deactivate (go back to the built-in version)"):
+        rubrics.activate(rubric_id, 1)
+        st.rerun()
+
+
+def _calibration_tab():
+    st.caption("Ask experienced interviewers to score the same anonymised answers independently, then compare. "
+               "The examples supplied are invented; add real anonymised ones before relying on the result.")
+    rubric = rubrics.active(st.selectbox("Rubric", rubrics.ids(), key="cal_id"))
+    st.download_button("Download blank scoring sheet", calibration.template(rubric),
+                       f"calibration_{rubric['id']}.csv", "text/csv")
+    up = st.file_uploader("Upload the sheet with human scores", type="csv", key="cal_file")
+    if up and st.button("Compare with AI scores"):
+        try:
+            rows = calibration.read(up.getvalue(), rubric)
+        except (ValueError, UnicodeDecodeError) as e:
+            st.error(str(e))
+            return
+        try:
+            with st.spinner("Assessing each answer..."):
+                result, failed = calibration.compare(rubric, rows)
+        except Exception as e:
+            st.error(f"The AI service failed ({type(e).__name__}). No comparison was made.")
+            return
+        st.dataframe(result)
+        if failed:
+            st.warning(f"{failed} answer(s) could not be assessed and are not in the figures.")
+        st.download_button("Download comparison", reports.to_csv(result), "calibration_result.csv", "text/csv")
+
+
 def page():
     st.title("Faculty area")
     if not _login():
         return
-    tabs = st.tabs(["Assessment policy", "Blackout windows", "Usage summary", "Learning"])
-    for tab, render in zip(tabs, (_policy_tab, _blackout_tab, _usage_tab, _learning_tab)):
+    tabs = st.tabs(["Assessment policy", "Blackout windows", "Usage summary", "Learning", "Interview rubrics",
+                    "Calibration"])
+    for tab, render in zip(tabs, (_policy_tab, _blackout_tab, _usage_tab, _learning_tab, _rubrics_tab, _calibration_tab)):
         with tab:
             render()
     if st.button("Sign out"):

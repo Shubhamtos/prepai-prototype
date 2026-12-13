@@ -1,0 +1,919 @@
+{
+ "version": 1,
+ "dimensions": {
+  "relevance": {
+   "name": "Relevance and question understanding",
+   "definition": "The answer deals with what was actually asked and its core issue.",
+   "indicators": [
+    "addresses the question directly",
+    "identifies the core issue",
+    "no irrelevant explanation",
+    "stays on the question"
+   ],
+   "anchors": [
+    "Does not answer the question or misreads it completely.",
+    "Touches the topic but answers a different or much narrower question.",
+    "Answers the question, with some material that does not serve it.",
+    "Answers directly and picks out the core issue; little wasted material.",
+    "Answers squarely, names the underlying concern behind the question and addresses it too."
+   ],
+   "strong_evidence": "Asked about a conflict, describes the disagreement and how it was settled.",
+   "weak_evidence": "Asked about a conflict, describes the project in general.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "structure": {
+   "name": "Answer structure and logical flow",
+   "definition": "Points follow a logical order suited to the question (STAR for experience stories only).",
+   "indicators": [
+    "logical sequence",
+    "clear opening and close",
+    "suitable framework",
+    "coherent links",
+    "complex ideas made simple"
+   ],
+   "anchors": [
+    "No discernible order; cannot be followed.",
+    "Some order, but jumps back and forth or never reaches a point.",
+    "Clear beginning, middle and end with minor gaps.",
+    "Well sequenced with signposting and a clear conclusion.",
+    "Effortless structure shaped to the question, making a complex matter easy to follow."
+   ],
+   "strong_evidence": "'Three things drove it. First... Finally, the result was...'",
+   "weak_evidence": "A stream of events with no conclusion.",
+   "insufficient_evidence": "Not assessable for a one-line factual or clarifying reply."
+  },
+  "examples": {
+   "name": "Depth and quality of examples",
+   "definition": "Specific, relevant experience with context, constraints and supporting detail.",
+   "indicators": [
+    "specific",
+    "relevant experience",
+    "supporting detail",
+    "context and constraints",
+    "practical rather than theoretical"
+   ],
+   "anchors": [
+    "No example where one was needed.",
+    "A generic or hypothetical example with almost no detail.",
+    "A real example with enough context to believe it.",
+    "A specific example with constraints, actions and evidence of effect.",
+    "A rich, well-chosen example whose detail shows real practical insight and survives probing."
+   ],
+   "strong_evidence": "'In the night shift we had a 40-minute changeover, so I...'",
+   "weak_evidence": "'I always try to manage teams well.'",
+   "insufficient_evidence": "Not assessable when the question asks for an opinion, a definition or a calculation rather than experience."
+  },
+  "ownership": {
+   "name": "Ownership and accountability",
+   "definition": "The candidate's own responsibility, decisions, actions and accountability are clear and separate from the team's.",
+   "indicators": [
+    "own responsibility",
+    "own versus team contribution",
+    "decisions taken",
+    "actions executed",
+    "accountability for results",
+    "trade-offs understood"
+   ],
+   "anchors": [
+    "No personal role can be identified.",
+    "Claims a part but cannot say what they did; hides behind 'we'.",
+    "States their role and some actions.",
+    "Separates own decisions and actions from others' and accepts results.",
+    "Explains own decisions, trade-offs, what went wrong on their watch and how they answered for it."
+   ],
+   "strong_evidence": "'I chose the sequence; finance checked the figure; I owned the miss in month two.'",
+   "weak_evidence": "Repeats 'I' without naming any decision.",
+   "insufficient_evidence": "Not assessable for knowledge or calculation questions that involve no personal action."
+  },
+  "knowledge": {
+   "name": "Functional and role-specific knowledge",
+   "definition": "Accurate concepts, tools and methods applied to business situations for the target role.",
+   "indicators": [
+    "conceptual understanding",
+    "technical accuracy",
+    "practical application",
+    "industry knowledge",
+    "links theory to practice"
+   ],
+   "anchors": [
+    "Fundamentally wrong or absent.",
+    "Names concepts loosely or with significant errors.",
+    "Correct basics applied reasonably to the situation.",
+    "Accurate, applied well, with sensible choice of method and its limits.",
+    "Expert judgement: chooses, adapts and critiques methods with business consequences."
+   ],
+   "strong_evidence": "Explains why SMED fits and what limits its benefit.",
+   "weak_evidence": "Recites a definition of lean.",
+   "insufficient_evidence": "Not assessable for motivation or purely behavioural questions."
+  },
+  "problem_solving": {
+   "name": "Problem-solving and decision-making",
+   "definition": "How the problem was identified, analysed and decided, with alternatives and trade-offs.",
+   "indicators": [
+    "problem identification",
+    "root cause",
+    "logical reasoning",
+    "alternatives",
+    "decision method",
+    "trade-offs",
+    "feasibility"
+   ],
+   "anchors": [
+    "No reasoning; a solution is asserted or none given.",
+    "Jumps to a solution with weak or faulty logic.",
+    "Identifies the problem and gives a reasonable rationale.",
+    "Finds the root cause, weighs alternatives and explains the choice.",
+    "Rigorous diagnosis, explicit trade-offs and a feasible plan with risks handled."
+   ],
+   "strong_evidence": "'We considered overtime and a new line; the data showed changeovers were the constraint.'",
+   "weak_evidence": "'We just fixed it.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "communication": {
+   "name": "Communication effectiveness",
+   "definition": "Content is expressed clearly, concisely and in suitable language. Delivery sounds are measured separately.",
+   "indicators": [
+    "clarity",
+    "conciseness",
+    "precise vocabulary",
+    "logical transitions",
+    "no needless repetition",
+    "complex ideas made plain"
+   ],
+   "anchors": [
+    "Cannot be understood.",
+    "Hard to follow: rambling, vague or repetitive.",
+    "Understandable with some wordiness.",
+    "Clear, concise and professional.",
+    "Precise and economical; complex ideas land at once."
+   ],
+   "strong_evidence": "Short, concrete sentences with a clear point.",
+   "weak_evidence": "Long loops restating the same idea.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "reflection": {
+   "name": "Reflection and learning agility",
+   "definition": "Recognises mistakes, draws lessons and says what would be done differently.",
+   "indicators": [
+    "recognises mistakes",
+    "lessons learned",
+    "self-awareness",
+    "willingness to improve",
+    "what they would change"
+   ],
+   "anchors": [
+    "Refuses any weakness or blames others.",
+    "A token lesson with no substance.",
+    "A real lesson clearly stated.",
+    "Candid about own shortfall and how behaviour changed.",
+    "Deep insight, with evidence the change worked later."
+   ],
+   "strong_evidence": "'I now agree the baseline with finance before starting.'",
+   "weak_evidence": "'Nothing, it went perfectly.'",
+   "insufficient_evidence": "Not assessable unless the question invites reflection or the candidate offers it."
+  },
+  "adaptability": {
+   "name": "Adaptability under probing",
+   "definition": "Handles follow-ups: clarifies, reconsiders assumptions and stays consistent.",
+   "indicators": [
+    "answers follow-ups",
+    "clarifies ambiguity",
+    "reconsiders assumptions",
+    "handles challenge",
+    "consistent",
+    "open to alternatives"
+   ],
+   "anchors": [
+    "Ignores the follow-up or contradicts earlier answers without noticing.",
+    "Restates the first answer defensively.",
+    "Answers the follow-up adequately.",
+    "Adds substance, concedes fair points and stays consistent.",
+    "Uses the challenge to sharpen the argument with new evidence or a better alternative."
+   ],
+   "strong_evidence": "'Fair point. Here is the comparison that rules that out.'",
+   "weak_evidence": "Repeats the same claim louder.",
+   "insufficient_evidence": "Assessable only on a follow-up question. A hard question by itself must not lower any score."
+  },
+  "problem_structuring": {
+   "name": "Problem structuring",
+   "definition": "Breaks the problem into a clear, sufficiently exhaustive, non-overlapping tree.",
+   "indicators": [
+    "issue tree",
+    "MECE where useful",
+    "prioritises branches"
+   ],
+   "anchors": [
+    "No structure.",
+    "A list of unrelated ideas.",
+    "A sensible breakdown with some gaps or overlap.",
+    "A clean tree with the key branches prioritised.",
+    "A tailored, insightful structure that exposes the crux."
+   ],
+   "strong_evidence": "'Profit splits into price, volume and cost; I will start with cost.'",
+   "weak_evidence": "'I would look at marketing and also costs and people.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "quant_reasoning": {
+   "name": "Analytical and quantitative reasoning",
+   "definition": "Sets up, computes and interprets numbers correctly.",
+   "indicators": [
+    "correct set-up",
+    "accurate arithmetic",
+    "units",
+    "sense checks",
+    "interpretation"
+   ],
+   "anchors": [
+    "Cannot set up the calculation.",
+    "Wrong method or serious errors.",
+    "Correct approach with minor slips.",
+    "Accurate, with units and interpretation.",
+    "Fast, accurate, sense-checked and turned into insight."
+   ],
+   "strong_evidence": "'72,000 households times 4 orders gives 288,000 a month, so break-even is in reach.'",
+   "weak_evidence": "Quotes a number with no working.",
+   "insufficient_evidence": "Not assessable when no numbers are called for."
+  },
+  "business_judgement": {
+   "name": "Business judgement",
+   "definition": "Practical sense of what matters commercially.",
+   "indicators": [
+    "commercial implications",
+    "feasibility",
+    "risk",
+    "priorities"
+   ],
+   "anchors": [
+    "Ignores the business reality.",
+    "Naive or generic recommendations.",
+    "Reasonable commercial sense.",
+    "Weighs value, feasibility and risk.",
+    "Sees second-order effects an experienced manager would."
+   ],
+   "strong_evidence": "Notes that faster entry burns cash before density is reached.",
+   "weak_evidence": "'Just advertise more.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "hypothesis": {
+   "name": "Hypothesis-driven thinking",
+   "definition": "States a testable view early and updates it with evidence.",
+   "indicators": [
+    "early hypothesis",
+    "says what would disprove it",
+    "updates"
+   ],
+   "anchors": [
+    "No view at all.",
+    "A guess never tested.",
+    "A hypothesis with some test.",
+    "Clear hypothesis, tests and update.",
+    "Sharp hypothesis that directs the whole analysis and is revised cleanly."
+   ],
+   "strong_evidence": "'My hypothesis is delivery cost; I would check cost per order.'",
+   "weak_evidence": "Collects data with no question in mind.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "synthesis": {
+   "name": "Communication and synthesis",
+   "definition": "Pulls findings into a recommendation with reasons.",
+   "indicators": [
+    "answer first",
+    "grouped support",
+    "so-what",
+    "next step"
+   ],
+   "anchors": [
+    "No conclusion.",
+    "Restates facts.",
+    "A recommendation with some support.",
+    "Answer first with grouped reasons and risks.",
+    "A crisp, executive-ready synthesis with next steps."
+   ],
+   "strong_evidence": "'Enter in one zone, because...; main risk is...'",
+   "weak_evidence": "Ends by listing what was discussed.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "creativity": {
+   "name": "Creativity and alternatives",
+   "definition": "Generates realistic options beyond the obvious.",
+   "indicators": [
+    "multiple options",
+    "non-obvious ideas",
+    "compares them"
+   ],
+   "anchors": [
+    "No alternative.",
+    "Only the obvious one.",
+    "Two or three sensible options.",
+    "Varied options compared.",
+    "Original yet practical options that change the answer."
+   ],
+   "strong_evidence": "Suggests a franchise model as well as owned stores.",
+   "weak_evidence": "One idea, repeated.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "guidance_adaptability": {
+   "name": "Adaptability to interviewer guidance",
+   "definition": "Takes hints and new data and changes course.",
+   "indicators": [
+    "listens",
+    "uses new information",
+    "changes view without losing structure"
+   ],
+   "anchors": [
+    "Ignores guidance.",
+    "Acknowledges but does not use it.",
+    "Uses it adequately.",
+    "Integrates it and adjusts the analysis.",
+    "Turns the hint into a better structure or insight."
+   ],
+   "strong_evidence": "'Given that, I would drop the price branch.'",
+   "weak_evidence": "Carries on as before.",
+   "insufficient_evidence": "Assessable only when the interviewer has given guidance or a follow-up."
+  },
+  "functional_ops": {
+   "name": "Functional knowledge",
+   "definition": "Procurement, inventory, forecasting, planning, capacity, lean, Six Sigma, logistics, suppliers, cost and digital supply chain.",
+   "indicators": [
+    "accurate concepts",
+    "right tool for the problem",
+    "limits of the tool"
+   ],
+   "anchors": [
+    "Wrong or absent.",
+    "Buzzwords with errors.",
+    "Correct basics.",
+    "Accurate and well applied.",
+    "Practitioner-level judgement across functions."
+   ],
+   "strong_evidence": "Explains safety stock in terms of demand variability and lead time.",
+   "weak_evidence": "'We used Six Sigma to optimise everything.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "analytical": {
+   "name": "Analytical and problem-solving ability",
+   "definition": "Diagnoses causes before proposing fixes.",
+   "indicators": [
+    "root cause",
+    "data used",
+    "logic",
+    "alternatives"
+   ],
+   "anchors": [
+    "No diagnosis.",
+    "Symptom treated as cause.",
+    "A reasonable diagnosis.",
+    "Root cause shown with data and alternatives weighed.",
+    "Rigorous, with interactions and second-order effects."
+   ],
+   "strong_evidence": "'Pareto showed two SKUs caused most stock-outs.'",
+   "weak_evidence": "'Demand was high, so we ordered more.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "process_excellence": {
+   "name": "Process improvement and operational excellence",
+   "definition": "Improves a process in a measured, sustained way.",
+   "indicators": [
+    "baseline",
+    "method",
+    "standard work",
+    "control",
+    "sustainment"
+   ],
+   "anchors": [
+    "No process view.",
+    "One-off firefighting.",
+    "An improvement with a before and after.",
+    "Method, measurement and control to sustain it.",
+    "A system that keeps improving and was spread elsewhere."
+   ],
+   "strong_evidence": "'We standardised the changeover and audited it weekly.'",
+   "weak_evidence": "'We worked harder.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "supply_chain_business": {
+   "name": "Supply chain and business understanding",
+   "definition": "Connects operational choices to cost, service and cash.",
+   "indicators": [
+    "end-to-end view",
+    "cost-service-cash trade-off",
+    "customer effect"
+   ],
+   "anchors": [
+    "No link to the business.",
+    "Optimises one step blindly.",
+    "Sees the main trade-off.",
+    "Balances cost, service and cash across the chain.",
+    "Strategic view of the network and its risks."
+   ],
+   "strong_evidence": "'Lower batch sizes cut inventory but raised changeover hours.'",
+   "weak_evidence": "Cuts stock without mentioning service.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "quant_decision": {
+   "name": "Quantitative and data-driven decision-making",
+   "definition": "Decisions rest on numbers that can be explained.",
+   "indicators": [
+    "baseline",
+    "calculation",
+    "assumptions",
+    "realised versus projected"
+   ],
+   "anchors": [
+    "No data.",
+    "Numbers asserted without basis.",
+    "Basic figures with a source.",
+    "Clear calculation and assumptions.",
+    "Tests sensitivity and separates realised from projected."
+   ],
+   "strong_evidence": "'Against a FY22 baseline, 3.8 crore was realised.'",
+   "weak_evidence": "'Savings were huge.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "stakeholder_team": {
+   "name": "Stakeholder and team management",
+   "definition": "Works through teams, vendors and resistance.",
+   "indicators": [
+    "stakeholders identified",
+    "conflict handled",
+    "team accountability"
+   ],
+   "anchors": [
+    "Ignores people.",
+    "Mentions a team only.",
+    "Describes how others were involved.",
+    "Handles resistance with a plan.",
+    "Aligns competing interests and builds capability."
+   ],
+   "strong_evidence": "'Operators resisted, so we trialled it on one line first.'",
+   "weak_evidence": "'Everyone agreed.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "strategic": {
+   "name": "Strategic thinking",
+   "definition": "Sees the longer-term position, choices and trade-offs.",
+   "indicators": [
+    "long-term view",
+    "choices",
+    "competitive context"
+   ],
+   "anchors": [
+    "None.",
+    "Slogans.",
+    "A sensible direction.",
+    "Clear choices and trade-offs.",
+    "Coherent strategy anticipating responses."
+   ],
+   "strong_evidence": "Says what not to do and why.",
+   "weak_evidence": "'We should be the best.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "financial_acumen": {
+   "name": "Business and financial acumen",
+   "definition": "Understands how money is made and spent.",
+   "indicators": [
+    "revenue, cost, margin, cash",
+    "return"
+   ],
+   "anchors": [
+    "None or wrong.",
+    "Confuses basic measures.",
+    "Correct basics.",
+    "Links decisions to economics.",
+    "Quantifies value and risk to returns."
+   ],
+   "strong_evidence": "Distinguishes margin from revenue and names the cash effect.",
+   "weak_evidence": "Calls revenue 'profit'.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "decision_making": {
+   "name": "Decision-making",
+   "definition": "Makes and defends timely decisions under uncertainty.",
+   "indicators": [
+    "criteria",
+    "alternatives",
+    "uncertainty",
+    "follow-through"
+   ],
+   "anchors": [
+    "No decision.",
+    "Arbitrary.",
+    "Reasoned.",
+    "Clear criteria and alternatives.",
+    "Sound under pressure with fallback and review."
+   ],
+   "strong_evidence": "Names the criterion that settled it.",
+   "weak_evidence": "'My manager decided.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "people_leadership": {
+   "name": "Leadership and people management",
+   "definition": "Sets direction and develops and holds people to account.",
+   "indicators": [
+    "direction",
+    "motivation",
+    "development",
+    "difficult conversations"
+   ],
+   "anchors": [
+    "No leadership shown.",
+    "Assigns tasks only.",
+    "Leads a team competently.",
+    "Motivates, develops and handles problems.",
+    "Builds others who carry on without them."
+   ],
+   "strong_evidence": "'I coached the lead who now runs it.'",
+   "weak_evidence": "'I told them to do it.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "stakeholder": {
+   "name": "Stakeholder management",
+   "definition": "Understands and aligns interests.",
+   "indicators": [
+    "maps interests",
+    "communicates",
+    "negotiates"
+   ],
+   "anchors": [
+    "Ignored.",
+    "Informs only.",
+    "Consults key people.",
+    "Negotiates and aligns.",
+    "Turns opposition into support."
+   ],
+   "strong_evidence": "Explains what each party needed.",
+   "weak_evidence": "'There were no issues.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "execution": {
+   "name": "Execution and ownership",
+   "definition": "Delivers, tracks and answers for results.",
+   "indicators": [
+    "plan",
+    "follow-through",
+    "obstacles",
+    "accountability"
+   ],
+   "anchors": [
+    "Nothing delivered.",
+    "Activity without result.",
+    "Delivered with basic tracking.",
+    "Overcame obstacles and owns results.",
+    "Delivered at scale with mechanisms that last."
+   ],
+   "strong_evidence": "'I tracked it weekly and recovered the slip.'",
+   "weak_evidence": "'The team took care of it.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "adaptability_learning": {
+   "name": "Adaptability and learning",
+   "definition": "Changes course and learns.",
+   "indicators": [
+    "responds to change",
+    "lessons applied"
+   ],
+   "anchors": [
+    "Rigid.",
+    "Reluctant.",
+    "Adapts when needed.",
+    "Seeks feedback and applies it.",
+    "Learns fast and makes others better."
+   ],
+   "strong_evidence": "'The data showed I was wrong, so we changed.'",
+   "weak_evidence": "'My approach always works.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "influence": {
+   "name": "Communication and influence",
+   "definition": "Persuades clearly for the audience.",
+   "indicators": [
+    "clear",
+    "tailored",
+    "persuasive"
+   ],
+   "anchors": [
+    "Unclear.",
+    "Vague.",
+    "Clear enough.",
+    "Tailored and convincing.",
+    "Compelling and concise; moves a decision."
+   ],
+   "strong_evidence": "Frames the case in the listener's terms.",
+   "weak_evidence": "Long and unfocused.",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "credibility": {
+   "name": "Achievement credibility",
+   "definition": "The CV achievement holds together when examined.",
+   "indicators": [
+    "coherent account",
+    "plausible scale",
+    "specifics that fit"
+   ],
+   "anchors": [
+    "Cannot explain the claim at all.",
+    "Thin or shifting account.",
+    "Plausible account with some gaps.",
+    "Specific, coherent and consistent.",
+    "Fully substantiated, including limits and what was not achieved."
+   ],
+   "strong_evidence": "Breaks an impact figure into initiatives.",
+   "weak_evidence": "'The impact was big.'",
+   "insufficient_evidence": "Lack of detail is not proof a claim is false; mark it unsupported, not wrong."
+  },
+  "individual_ownership": {
+   "name": "Individual ownership",
+   "definition": "What the candidate personally decided and did.",
+   "indicators": [
+    "own decisions",
+    "own actions",
+    "others' contribution",
+    "accountability"
+   ],
+   "anchors": [
+    "No identifiable part.",
+    "Vague participation.",
+    "Role and some actions clear.",
+    "Own decisions separated from the team's.",
+    "Owns results and misses with precise boundaries."
+   ],
+   "strong_evidence": "'Changeover was mine; freight belonged to procurement.'",
+   "weak_evidence": "'We all did it.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "technical_depth": {
+   "name": "Technical and functional depth",
+   "definition": "Method, choice of method and difficulties.",
+   "indicators": [
+    "method explained",
+    "why chosen",
+    "alternatives",
+    "challenges"
+   ],
+   "anchors": [
+    "Cannot describe the method.",
+    "Names it only.",
+    "Explains it correctly.",
+    "Justifies it against alternatives.",
+    "Deep command including failure modes."
+   ],
+   "strong_evidence": "Explains why SMED rather than new tooling.",
+   "weak_evidence": "'We used SMED.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "quant_validation": {
+   "name": "Quantitative validation",
+   "definition": "Figures can be rebuilt and were checked.",
+   "indicators": [
+    "baseline",
+    "calculation",
+    "assumptions",
+    "realised versus projected",
+    "double counting",
+    "sustainability"
+   ],
+   "anchors": [
+    "No basis for the figure.",
+    "A figure with no baseline or method.",
+    "Baseline and rough method.",
+    "Calculation, assumptions and validation clear.",
+    "Audit-ready, including double counting and sustainability."
+   ],
+   "strong_evidence": "'Rs 2.1 crore against the FY22 baseline, checked by finance.'",
+   "weak_evidence": "'About 5 crore, I think.'",
+   "insufficient_evidence": "Not assessable if the claim carries no figure."
+  },
+  "business_impact": {
+   "name": "Business impact understanding",
+   "definition": "Why the achievement mattered to the business.",
+   "indicators": [
+    "financial effect",
+    "strategic relevance",
+    "scale",
+    "sustainability"
+   ],
+   "anchors": [
+    "No idea why it mattered.",
+    "Generic benefit.",
+    "States the main effect.",
+    "Links it to financial and strategic results.",
+    "Also sees trade-offs, scalability and durability."
+   ],
+   "strong_evidence": "Ties downtime to lost contribution.",
+   "weak_evidence": "'It was good for the company.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "cv_consistency": {
+   "name": "Consistency between CV and answers",
+   "definition": "Answers agree with the CV and with each other.",
+   "indicators": [
+    "same scope",
+    "same figures",
+    "same role"
+   ],
+   "anchors": [
+    "Flatly contradicts the CV.",
+    "Material mismatch not explained.",
+    "Broadly consistent.",
+    "Consistent and precise.",
+    "Consistent and reconciles any apparent mismatch unprompted."
+   ],
+   "strong_evidence": "Figures match the CV line.",
+   "weak_evidence": "Claims sole credit for a line that says 'led a team of 12'.",
+   "insufficient_evidence": "A detail absent from the CV is not an inconsistency."
+  },
+  "followups": {
+   "name": "Handling follow-up questions",
+   "definition": "Holds up when probed.",
+   "indicators": [
+    "answers the probe",
+    "adds substance",
+    "stays consistent"
+   ],
+   "anchors": [
+    "Collapses or evades.",
+    "Repeats the claim.",
+    "Answers adequately.",
+    "Adds evidence and stays consistent.",
+    "Gets stronger with each probe."
+   ],
+   "strong_evidence": "Offers the validation when asked.",
+   "weak_evidence": "Changes the subject.",
+   "insufficient_evidence": "Assessable only on a follow-up question."
+  },
+  "leadership": {
+   "name": "Leadership",
+   "definition": "Takes initiative and moves people towards a result.",
+   "indicators": [
+    "initiative",
+    "direction",
+    "others' response"
+   ],
+   "anchors": [
+    "None shown.",
+    "Position only.",
+    "Led a task adequately.",
+    "Set direction and kept people with them.",
+    "Exceptional influence, developing others."
+   ],
+   "strong_evidence": "'I set the target and unblocked the team.'",
+   "weak_evidence": "'I was the captain.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "conflict": {
+   "name": "Conflict resolution",
+   "definition": "Handles disagreement constructively.",
+   "indicators": [
+    "other view understood",
+    "action",
+    "outcome"
+   ],
+   "anchors": [
+    "Avoids or escalates blindly.",
+    "Asserts own view.",
+    "Reaches a workable settlement.",
+    "Understands interests and resolves fairly.",
+    "Resolves and strengthens the relationship."
+   ],
+   "strong_evidence": "Explains the other person's concern.",
+   "weak_evidence": "'I proved them wrong.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "resilience": {
+   "name": "Resilience and adaptability",
+   "definition": "Recovers and adjusts under setbacks.",
+   "indicators": [
+    "setback named",
+    "response",
+    "adjustment"
+   ],
+   "anchors": [
+    "No coping shown.",
+    "Endures only.",
+    "Recovers reasonably.",
+    "Adjusts plan and keeps delivering.",
+    "Turns the setback into a better result."
+   ],
+   "strong_evidence": "'When the supplier failed, I split the order.'",
+   "weak_evidence": "'I stayed positive.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "failure_learning": {
+   "name": "Learning from failure",
+   "definition": "Owns a failure and changes behaviour.",
+   "indicators": [
+    "real failure",
+    "own part",
+    "change made"
+   ],
+   "anchors": [
+    "Denies failure.",
+    "A disguised success.",
+    "A real failure and lesson.",
+    "Own part clear and behaviour changed.",
+    "Change proven later and shared."
+   ],
+   "strong_evidence": "'I skipped the pilot; now I never do.'",
+   "weak_evidence": "'My weakness is perfectionism.'",
+   "insufficient_evidence": "Not assessable if the question gave no reason to show it."
+  },
+  "ethics": {
+   "name": "Ethical and professional judgement",
+   "definition": "Acts with honesty and fairness under pressure.",
+   "indicators": [
+    "dilemma seen",
+    "principle",
+    "action"
+   ],
+   "anchors": [
+    "Endorses misconduct.",
+    "Misses the issue.",
+    "Acts appropriately.",
+    "Weighs duties and raises concerns properly.",
+    "Principled, practical and courageous."
+   ],
+   "strong_evidence": "'I told the client the figure was projected.'",
+   "weak_evidence": "'Everyone does it.'",
+   "insufficient_evidence": "Not assessable unless the situation had an ethical or professional element."
+  }
+ },
+ "rubrics": {
+  "default": {
+   "name": "Master rubric (behavioural and role interviews)",
+   "weights": {
+    "relevance": 10,
+    "structure": 15,
+    "examples": 15,
+    "ownership": 15,
+    "knowledge": 15,
+    "problem_solving": 10,
+    "communication": 10,
+    "reflection": 5,
+    "adaptability": 5
+   }
+  },
+  "consulting": {
+   "name": "Consulting interview",
+   "weights": {
+    "problem_structuring": 20,
+    "quant_reasoning": 20,
+    "business_judgement": 15,
+    "hypothesis": 10,
+    "synthesis": 15,
+    "creativity": 10,
+    "guidance_adaptability": 10
+   }
+  },
+  "operations": {
+   "name": "Operations and supply chain",
+   "weights": {
+    "functional_ops": 20,
+    "analytical": 20,
+    "process_excellence": 15,
+    "supply_chain_business": 15,
+    "quant_decision": 10,
+    "stakeholder_team": 10,
+    "communication": 10
+   }
+  },
+  "general_management": {
+   "name": "General management and leadership",
+   "weights": {
+    "strategic": 20,
+    "financial_acumen": 15,
+    "decision_making": 15,
+    "people_leadership": 15,
+    "stakeholder": 10,
+    "execution": 10,
+    "adaptability_learning": 5,
+    "influence": 10
+   }
+  },
+  "resume": {
+   "name": "Resume Griller",
+   "weights": {
+    "credibility": 20,
+    "individual_ownership": 20,
+    "technical_depth": 15,
+    "quant_validation": 15,
+    "business_impact": 10,
+    "problem_solving": 10,
+    "cv_consistency": 5,
+    "followups": 5
+   }
+  },
+  "behavioural": {
+   "name": "Behavioural interview (weights are a starting point for faculty)",
+   "weights": {
+    "ownership": 20,
+    "leadership": 15,
+    "conflict": 10,
+    "stakeholder": 10,
+    "communication": 15,
+    "resilience": 10,
+    "failure_learning": 10,
+    "ethics": 10
+   }
+  }
+ }
+}

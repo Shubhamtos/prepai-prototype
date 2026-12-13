@@ -2,7 +2,7 @@
 The CV lives only in this browser session's memory. Nothing from it is written to disk or the database."""
 import streamlit as st
 
-from modules import camera, cv, griller, guard, llm, privacy, ui
+from modules import cv, griller, guard, llm, privacy, scorecard, ui
 
 MODULE = "Resume Griller"
 KEY = (MODULE, "cv")
@@ -76,7 +76,7 @@ def _review(app, data):
     st.caption("Fix anything wrong, move lines to the right section, and untick what the interviewer should not use. "
                "Lines before the first heading are unticked because they usually hold your name and contacts.")
     rows = st.data_editor(
-        data["rows"], num_rows="dynamic", use_container_width=True, hide_index=True, key="cv_editor",
+        data["rows"], num_rows="dynamic", width="stretch", hide_index=True, key="cv_editor",
         column_config={"id": st.column_config.TextColumn("Line", disabled=True),
                        "include": st.column_config.CheckboxColumn("Use", default=True),
                        "section": st.column_config.SelectboxColumn("Section", options=cv.SECTIONS, default="Other"),
@@ -194,16 +194,11 @@ def _scorecard(app, data, session):
     st.caption("How well your answers defended your CV in this practice session. It is not a measure of your "
                "personality or employability, and not a hiring decision.")
     card = session.scorecard
-    if card:
-        st.metric("CV defence score", f"{session.defence}/100" if session.defence is not None else "–")
-        for c in card.criteria:
-            if c.score:
-                st.progress(c.score / 5, text=f"{c.name}: {c.score}/5")
-                st.caption(c.reason)
-            else:
-                st.caption(f"{c.name}: not tested in this interview. {c.reason}")
-    else:
-        st.warning("The scores could not be worked out this time. The claim results below are still from your answers.")
+    if session.report:
+        scorecard.show(session.rules, session.report, session.turns_assessed, session.target_role, session.session_id)
+    if session.unassessed:
+        st.warning(f"{session.unassessed} answer(s) could not be assessed by the AI service and were not scored.")
+    st.markdown("### Your CV claims")
     results = session.claim_results()
     for key, title in (("strong", "Strongly defended claims"), ("weak", "Weakly defended claims"),
                        ("unclear", "Unsupported or unclear claims")):
@@ -222,7 +217,7 @@ def _scorecard(app, data, session):
         for w in card.wording:
             st.markdown(f"- Now: {data['lines'].get(w.line_id, '')}\n  - Try: {w.suggestion}")
     if session.speaking:
-        app.show_report(session, MODULE)
+        app.show_delivery(session)
 
     st.subheader("Your practice plan")
     weak = session.points()[1]

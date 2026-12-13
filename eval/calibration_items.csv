@@ -1,0 +1,17 @@
+item_id,rubric_id,category,question,answer
+C01,default,behavioural,Tell me about a time you resolved a problem in your team.,"Two shift leads disagreed about the handover. I sat with both, mapped the handover steps, agreed one checklist and reviewed it weekly. Missed tasks fell from about six a week to one."
+C02,default,behavioural,Tell me about a time you resolved a problem in your team.,We had some issues but as a team we worked hard and sorted everything out. Communication is very important.
+C03,default,career_motivation,Why do you want to move into product management?,I enjoy finding out why users struggle. In my internship I ran eight user interviews and they changed what we built first.
+C04,default,technical,How would you decide which feature to build first?,I always build whatever the biggest customer asks for.
+C05,behavioural,leadership,Describe a time you led people who did not report to you.,"I needed data from finance for a plant review. I explained what the review would change for them, agreed a two day turnaround and shared credit in the review."
+C06,behavioural,behavioural,Tell me about a failure.,I honestly cannot think of one. My projects have gone well.
+C07,consulting,consulting_case,A dairy brand's profit fell 20 percent while revenue rose 5 percent. How would you approach it?,"I would split profit into revenue and cost. Revenue rose, so my hypothesis is cost, mainly milk procurement, then packaging and distribution. I would check unit cost trends first."
+C08,consulting,quantitative,"A city has 400,000 households and 18 percent shop online. How many is that?","400,000 times 0.18 is 72,000 households."
+C09,consulting,consulting_case,How would you grow a cold chain business?,Marketing is important and so is technology. We can use AI and social media and hire good people.
+C10,operations,functional,How would you reduce changeover time on a line?,"Film a changeover, split internal from external steps, move external work off the stoppage, then standardise and audit it."
+C11,operations,functional,How do you set safety stock?,Safety stock is always two weeks of sales for every item.
+C12,operations,situational,A key supplier is three weeks late. What do you do?,"I would confirm what stock covers, rank affected orders by margin and penalty, try the second source and tell customers early."
+C13,general_management,strategic,Should a profitable regional brand go national?,"Not yet. I would first test two adjacent states, because distribution cost and brand recall fall off outside the region."
+C14,general_management,business_judgement,Sales are up but cash is down. What do you look at?,Sales are up so profit is up and cash will follow.
+C15,resume,resume,You claim cost savings of Rs 5 crore. How was it calculated?,"Against last year's baseline, changeover gave 2 crore and scrap 1.8 crore, both checked by finance. Freight of 1.2 crore is still projected."
+C16,resume,resume,What was your own part in the rollout?,The team did it and it went very well.

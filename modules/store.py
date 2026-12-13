@@ -16,6 +16,10 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS blackout (id TEXT PRIMARY KEY, case_name TEXT, starts TEXT, ends TEXT)",
     "CREATE TABLE IF NOT EXISTS meta (name TEXT PRIMARY KEY, value TEXT)",
     "CREATE TABLE IF NOT EXISTS grades (cache_key TEXT PRIMARY KEY, result TEXT)",
+    "CREATE TABLE IF NOT EXISTS rubric_versions (rubric_id TEXT, version INTEGER, active INTEGER, created TEXT, "
+    "note TEXT, data TEXT)",
+    "CREATE TABLE IF NOT EXISTS assessments (date TEXT, student_id TEXT, session_id TEXT, rubric_id TEXT, "
+    "version INTEGER, kind TEXT, data TEXT)",
 )
 _ready = set()
 

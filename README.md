@@ -42,6 +42,9 @@ blackout windows that force `coaching_only`. Students have no switch.
 Everything under `knowledge_files/`, the three `*_bank/` folders, `test_harness/` and `eval/drafts/` is synthetic
 placeholder content. The rubric anchors and the interview-module rubrics are drafts not agreed by faculty.
 
+## Mock interview scoring
+See [docs/scoring.md](docs/scoring.md). Each answer takes two model calls.
+
 ## Limits
 Redaction (patterns, employer list, spaCy names) misses some names. Voice recordings reach Google unredacted,
 after consent. Pasted text is filtered for instructions to the model, which cannot catch every wording.

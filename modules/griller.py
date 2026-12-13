@@ -6,7 +6,7 @@ from typing import Literal, Optional
 
 from pydantic import Field
 
-from modules import common, guard, llm, render, schemas
+from modules import common, evaluator, guard, interview, llm, render, rubrics, schemas, scoring
 
 CATEGORIES = {"profile": "Profile and career path", "role_scope": "Role and scope", "quantified": "Numbers claimed",
               "project": "Major project", "leadership": "Leadership and stakeholders", "technical": "Technical expertise",
@@ -26,8 +26,6 @@ COVERAGE = {"Full CV": None, "Achievements and numbers": {"quantified"}, "Projec
 DIMENSIONS = {"ownership": "G1", "quantitative": "G2", "technical": "G3", "leadership": "G4", "business": "G5"}
 RUBRIC = {"G1": "Ownership", "G2": "Quantitative credibility", "G3": "Technical depth",
           "G4": "Leadership and behaviour", "G5": "Business judgement"}
-CRITERIA = ["Ownership and accountability", "Technical depth", "Quantitative credibility", "Business orientation",
-            "Communication and answer structure", "Consistency with CV claims", "Critical thinking and adaptability"]
 OPENING = "Walk me through your CV in about two minutes. What connects the moves you have made?"
 _NUMBER = re.compile(r"\d[\d,.]*")
 
@@ -66,19 +64,12 @@ class GrillTurn(schemas.Strict):
     question: str = Field(description="one question, ending with a question mark")
 
 
-class Criterion(schemas.Strict):
-    name: str
-    score: Optional[int] = Field(None, ge=1, le=5, description="null if the interview never tested it")
-    reason: str
-
-
 class Wording(schemas.Strict):
     line_id: str
     suggestion: str = Field(description="clearer wording of that CV line using only facts the candidate gave")
 
 
 class Scorecard(schemas.Strict):
-    criteria: list[Criterion]
     wording: list[Wording] = Field(default_factory=list)
     practice_questions: list[str]
 
@@ -175,6 +166,8 @@ class GrillSession(common.Session):
         self.target, self.level = target, MODES[mode]["levels"][0]
         self.position, self.on_claim, self.failed = -1, 1, 0  # -1 is the opening walk-through
         self.asked, self.records, self.defence, self.scorecard = [], [], None, None
+        self.rules, self.turns_assessed, self.report, self.assessment = rubrics.active("resume"), [], None, None
+        self.target_role, self.unassessed = target.get("role", ""), 0
 
     def current(self):
         return self.claims[self.position] if self.position >= 0 else None
@@ -273,26 +266,48 @@ class GrillSession(common.Session):
                 out["weak"].append(line)
         return {k: [(i, text[i]) for i in v] for k, v in out.items()}
 
+    def _assess_answers(self) -> None:
+        """Rubric D for each answer. An answer the AI cannot assess is left out, never guessed."""
+        by_id = {c["line_id"]: c["text"] for c in self.claims}
+        earlier = ""
+        for i, (record, answer) in enumerate(zip(self.records, self.student_texts)):
+            if i < len(self.turns_assessed) + self.unassessed:
+                continue
+            context = {"role": self.target_role, "cv_line": by_id.get(record["line_id"]), "earlier": earlier,
+                       "asked": self.asked, "difficulty": self.level,
+                       "is_follow_up": i > 0 and self.records[i - 1]["line_id"] == record["line_id"]}
+            result = evaluator.assess(self.rules, record["question"], answer, "CV interview", context, category="resume")
+            earlier += f"Q: {record['question']}\nA: {answer}\n"
+            if result is None:
+                self.unassessed += 1
+                continue
+            result.update(question_id=f"{self.session_id}-Q{i + 1}", answer=answer)
+            self.turns_assessed.append(result)
+
     def end(self) -> dict:
         lines = {c["line_id"]: c["text"] for c in self.claims}
         answers = " ".join(self.student_texts)
-        prompt = ("The interview is over. Score each of these criteria 1 to 5, or null if it was never tested: "
-                  + "; ".join(CRITERIA) + ". Suggest clearer wording for up to 4 CV lines using only facts the "
-                  "candidate wrote or said, adding no figure. Give up to 6 practice questions. Judge the answers, not "
-                  f"the person. CV lines: {lines}\nReply with ONLY JSON matching: {Scorecard.model_json_schema()}")
+        self._assess_answers()
+        if self.records and not self.turns_assessed:
+            self.unassessed = 0  # let the student retry
+            raise interview.AssessmentFailed("The AI service did not return a usable assessment.")
+        self.report = scoring.interview(self.rules, self.turns_assessed)
+        self.defence = None if self.report["final"] is None else round(self.report["final"])
+        mode = self.mode.lower()
+        self.assessment = interview.summary_of(self.report, self.level, mode)
+        interview.save(self.student_id, self.session_id, "interview",
+                       {**self.assessment, "rubric_id": self.report["rubric_id"]})
+        prompt = ("The interview is over. Suggest clearer wording for up to 4 CV lines using only facts the candidate "
+                  "wrote or said, adding no figure. Give up to 6 practice questions about what was answered weakly. "
+                  f"CV lines: {lines}\nReply with ONLY JSON matching: {Scorecard.model_json_schema()}")
 
         def check(reply):
-            if sorted(c.name for c in reply.criteria) != sorted(CRITERIA):
-                raise ValueError(f"criteria must be exactly {CRITERIA}")
             for w in reply.wording:
                 known = set(_NUMBER.findall(lines.get(w.line_id, "") + " " + answers))
                 if w.line_id not in lines or set(_NUMBER.findall(w.suggestion)) - known:
                     raise ValueError("wording may only use a listed line id and numbers the candidate gave")
 
         self.scorecard = llm.structured(self.chat, prompt, Scorecard, check)
-        if self.scorecard:
-            scores = [c.score for c in self.scorecard.criteria if c.score]
-            self.defence = round(20 * sum(scores) / len(scores)) if scores else None
         strong, weak = self.points()
         self.log("session_end", turns=self.turn, strong=strong, weak=weak)
         return {"record": {"turns": self.turn}, "summary": "scorecard", "strong": strong, "weak": weak}

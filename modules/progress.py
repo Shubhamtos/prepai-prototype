@@ -23,7 +23,13 @@ SCHEMA = {
                            "date": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
                            "module": {"type": "string", "maxLength": 60}, "strong": _STRINGS, "weak": _STRINGS,
                            "speaking": {"type": "object", "additionalProperties": False, "properties": {
-                               k: {"type": "number"} for k in ("answers", "cv_defence", "overall", "structure", "relevance", "clarity", "fluency", "confidence")}}}}},
+                               k: {"type": "number"} for k in ("answers", "cv_defence", "overall", "structure", "relevance", "clarity", "fluency", "confidence")}},
+                           "assessment": {"type": "object", "additionalProperties": False, "properties": {
+                               "rubric_id": {"type": "string", "maxLength": 40}, "version": {"type": "integer"},
+                               "final": {"type": ["number", "null"]}, "coverage": {"type": "number"},
+                               "difficulty": {"type": "integer"}, "mode": {"type": "string", "maxLength": 20},
+                               "dims": {"type": "object", "maxProperties": 40,
+                                        "additionalProperties": {"type": "number"}}}}}}},
     },
 }
 
@@ -43,9 +49,11 @@ def student_id(pilot_code: str) -> str:
 
 
 def entry(session, module_label: str, strong: list, weak: list) -> dict:
-    name = lambda codes: [f"{c} {session.rubric[c]}" for c in codes]
+    name = lambda codes: [f"{c} {session.rubric[c]}" if len(c) <= 3 else session.rubric[c] for c in codes]
     row = {"session_id": session.session_id, "date": common.today(), "module": module_label,
            "strong": name(strong), "weak": name(weak)}
+    if getattr(session, "assessment", None):
+        row["assessment"] = session.assessment
     spoken = getattr(session, "speaking", [])
     if spoken:
         row["speaking"] = {"answers": len(spoken)}
@@ -54,7 +62,7 @@ def entry(session, module_label: str, strong: list, weak: list) -> dict:
             if values:
                 row["speaking"][measure] = round(sum(values) / len(values), 1)
         overall = report.build(spoken, 0)["overall"]
-        if overall is not None:
+        if overall is not None and any("relevance" in s for s in spoken):
             row["speaking"]["overall"] = overall
     if getattr(session, "defence", None) is not None:
         row.setdefault("speaking", {"answers": len(spoken)})["cv_defence"] = session.defence

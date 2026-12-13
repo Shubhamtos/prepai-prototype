@@ -50,8 +50,8 @@ def test_quiet_and_noisy_recordings_are_noticed():
 
 
 def test_report_appears_after_finishing_a_spoken_interview(app):
-    at = app("Mock Interviewer")
-    session = at.session_state.sessions[("Mock Interviewer", "behavioural")]
+    at = app("Case Interview Simulator")
+    session = at.session_state.sessions[("Case Interview Simulator", at.sidebar.selectbox[1].value)]
     session.pending = {"raw": "I led the team.", "clean": "I led the team.", "removed": [],
                        "spoken": {"delivery": voice.delivery("I led the team.", 40), "audio_problems": []}}
     at.run()

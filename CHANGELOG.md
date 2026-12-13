@@ -1,3 +1,16 @@
+# Changelog: mock interview rubric engine
+
+- Every mock interview and CV grilling answer is classified, then scored 1-5 on only the dimensions that fit the
+  question, each with a quote from the answer. The app does all arithmetic (docs/scoring.md).
+- Six rubrics: master, consulting, operations, general management (new interview type), behavioural, Resume Griller.
+- Practice or realistic feedback, a final scorecard with roadmap and downloads, and progress across attempts.
+- Delivery and camera observations no longer count towards any overall score.
+- Faculty: versioned rubric editor and a calibration screen with blank human scores.
+- Checks: 107 offline tests pass. Real model, nine invented answers: strong 84, vague 32, technically wrong 25.
+  Scorecard and progress screens checked in a browser for one typed answer. Not done: calibration against human
+  raters, a real spoken interview, Postgres. The behavioural rubric has no relevance dimension, so an off-topic
+  answer is scored on communication alone (and marked as low coverage).
+
 # Changelog: integrity, reliability, UX and evidence
 
 ## Results

@@ -6,7 +6,9 @@ from types import SimpleNamespace
 import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
-from modules import assessor, camera, faculty, griller_ui, guard, llm, mock_interviewer, policy, privacy, progress
+from modules import assessor, camera, dashboard, faculty, griller_ui, guard, interview, llm, mock_interviewer, policy
+from modules import griller
+from modules import privacy, progress, scorecard
 from modules import report, reports, ui, voice
 
 st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
@@ -28,7 +30,8 @@ MODULES = {
 STORED = ("**What is stored on the server:** date, module, case, a session id and a pseudonym; turn counts and "
           "rubric codes; the coach's short notes on gaps and unsupported claims; private interviewer notes; your "
           "reflection answers, star rating and comment. Practice scores and their reasons are kept against a fingerprint of the draft, so "
-          "the same draft scores the same. For spoken answers, only the ratings. Those notes can paraphrase what you wrote.\n\n**Not stored:** your "
+          "the same draft scores the same. For spoken answers, only the ratings. For mock interviews and CV grilling, "
+          "the scores, weights and rubric version; quotes from your answers only if you tick that box. Those notes can paraphrase what you wrote.\n\n**Not stored:** your "
           "drafts, messages, pasted text or recordings.")
 RETENTION = ("**Before you record.** The recording is sent to Google's Gemini service to be typed out, before "
              "any names can be removed, so do not say any. PrepAI does not save the recording; it stays in this "
@@ -52,6 +55,8 @@ def ask_model(call):
     try:
         with st.spinner("Thinking..."):
             return call()
+    except interview.AssessmentFailed:
+        st.error("The AI service could not assess that answer, so no score was given. Nothing was lost: try that step again.")
     except policy.NotAllowed:
         st.info("Faculty have switched that off for this case.")
     except Exception as e:
@@ -68,6 +73,11 @@ def record(session, label: str, strong: list, weak: list):
 def auto_end(key, session):
     """Closes a session that was replaced or left alone, without a model call."""
     if session.summary is None and session.turn:
+        if isinstance(session, interview.InterviewSession):
+            session.end(auto=True)  # no model call; keeps the scores in progress
+            record(session, key[0], *session.points())
+            session.summary = "This session was closed automatically."
+            return
         strong, weak = session.points()
         session.log("session_end", turns=session.turn, strong=strong, weak=weak, auto=True,
                     **({"open_before": session.turns[0].open_gaps, "open_after": session.turns[-1].open_gaps}
@@ -89,22 +99,34 @@ def queue(session, text: str, spoken: dict = None):
     session.pending = {"raw": text, "clean": clean, "removed": removed, "spoken": spoken}
 
 
+def assessed(session) -> bool:
+    """Interviews whose content is scored by the rubric engine."""
+    return isinstance(session, (interview.InterviewSession, griller.GrillSession))
+
+
 def deliver(session, clean: str, spoken: dict = None, own_work: bool = True):
     question = next((text for role, text in reversed(session.history) if role == "assistant"), "")
     counted = session.turn
     reply = ask_model(lambda: session.send(clean, own_work))
     if reply is None:
         return
-    session.history += [("user", clean), ("assistant", reply)]
+    realistic = getattr(session, "realistic", False)
+    session.history.append(("user", clean))
+    if getattr(session, "feedback", None):
+        session.history.append(("feedback", scorecard.question_markdown(session.feedback, follow_up=False)))
+        session.feedback = None
+    session.history.append(("assistant", reply))
     if spoken and session.turn > counted:  # not for a refused or failed message
         with st.spinner("Reviewing how you answered..."):
             text, scores = voice.review(question, clean, spoken["delivery"],
-                                        f"{session.module}: {session.case_name}".replace("_", " "))
+                                        f"{session.module}: {session.case_name}".replace("_", " "),
+                                        judge=not assessed(session))
         if "camera" in spoken:
             text += "\n\n" + camera.describe(spoken["camera"])
         if spoken.get("audio_problems"):
             text += "\n\n**Sound:** " + ", ".join(spoken["audio_problems"]) + "."
-        session.history.append(("review", text))
+        if not realistic:
+            session.history.insert(len(session.history) - 1, ("review", text))
         scores["audio_problems"] = spoken.get("audio_problems", [])
         scores["camera"] = spoken.get("camera")
         session.speaking.append(scores)
@@ -182,6 +204,20 @@ def finish(session, label: str):
     st.rerun()
 
 
+def show_delivery(session):
+    """Delivery and camera observations, kept apart from the content score and never part of it."""
+    data = report.build(session.speaking, (session.ended - session.started) / 60)
+    st.subheader("Delivery (not part of your score)")
+    words = sum(a.get("words", 0) for a in session.speaking)
+    facts = {k: data["facts"][k] for k in ("Pace across answers", "Filler words", "Long pauses", "Self-corrections")}
+    facts["Average answer"] = f"{round(data['spoken_minutes'] * 60 / data['answers'])} seconds, {round(words / data['answers'])} words"
+    facts["Signposting phrases"] = str(sum(a.get("signposts", 0) for a in session.speaking))
+    st.markdown("\n".join(f"- {k}: {v}" for k, v in facts.items()))
+    seen = [a["camera"] for a in session.speaking if a.get("camera")]
+    if seen:
+        st.markdown(camera.describe(seen[-1]))
+
+
 def show_report(session, label: str):
     data = report.build(session.speaking, (session.ended - session.started) / 60)
     st.subheader("Mock Interview Performance Report")
@@ -196,7 +232,8 @@ def show_report(session, label: str):
         if score is None:
             st.caption(f"{name}: not measured")
         else:
-            st.progress(score / 100, text=f"{name}: {score}/100")
+            note = " (not counted in the overall score)" if name == "Non-verbal presentation" else ""
+            st.progress(score / 100, text=f"{name}: {score}/100{note}")
     st.markdown(report.markdown(data))
     st.download_button("Download report", report.document(data, label), f"prepai_report_{session.session_id}.md")
 
@@ -217,6 +254,7 @@ def show_progress():
         except ValueError as e:
             st.error(str(e))
     history = st.session_state.progress
+    dashboard.show(history)
     if not history:
         st.info("Nothing yet. Practise in any module and come back.")
         return
@@ -284,6 +322,13 @@ else:
         allowed = policy.ALLOWED[policy.effective_mode(choice)] if mod is case_coach else set()
         start = st.button("Start new session")
         end = st.button("End session")
+        settings_for_interview = None
+        if mod is mock_interviewer and not grilling:
+            settings_for_interview = (
+                st.radio("Feedback", ["Practice (after every answer)", "Realistic (only at the end)"], key="iv_mode"),
+                st.text_input("Target role (optional)", max_chars=80, key="iv_role"),
+                st.checkbox("Save quotes from my answers with my scores", key="iv_keep",
+                            help="Scores are saved either way. Quotes are only saved if you tick this."))
         code = st.text_input("Pilot code (optional)", help="Links your sessions across visits under a pseudonym.")
         if code.strip():
             st.session_state.student_id = progress.student_id(code)
@@ -306,7 +351,7 @@ else:
 
     if grilling:
         griller_ui.page(SimpleNamespace(ask_model=ask_model, queue=queue, deliver=deliver, review=review, prepare=prepare,
-                                        voice_answer=voice_answer, finish=finish, show_report=show_report,
+                                        voice_answer=voice_answer, finish=finish, show_delivery=show_delivery,
                                         auto_end=auto_end, now=time.time), start, end)
         st.stop()
 
@@ -320,13 +365,22 @@ else:
         if not choice:
             st.info("No prompts found for this module.")
             st.stop()
-        extra = {"focus": st.session_state.get("weak_areas", [])} if mod is mock_interviewer else {}
-        session = prepare(mod.build_session(choice, student_id=st.session_state.student_id, **extra))
+        if mod is mock_interviewer:
+            built = interview.InterviewSession(choice, st.session_state.student_id,
+                                               st.session_state.get("weak_areas", []))
+        else:
+            built = mod.build_session(choice, student_id=st.session_state.student_id)
+        session = prepare(built)
         st.session_state.sessions[key] = session
     session.last_active = time.time()
+    if settings_for_interview and not session.turns:  # fixed once the first answer is in
+        mode, role, keep = settings_for_interview
+        session.realistic, session.keep_evidence = mode.startswith("Realistic"), keep
+        session.target_role = privacy.redact(role)[0]
 
     if mod is mock_interviewer:
-        st.caption("This module's rubric is a draft, not yet agreed with faculty.")
+        st.caption(f"Scored against: {session.rules['name']}, version {session.rules['version']}. The rubric is a draft "
+                   "until faculty have calibrated it.")
     left, right = st.columns([2.3, 1], gap="large")
 
     with left:
@@ -349,7 +403,10 @@ else:
             sample.button("✨ Try a sample draft", on_click=lambda: st.session_state.update({box: ui.sample_draft(choice)}))
 
         for role, text in session.history:
-            if role == "review":  # folded away in the case interview, so it doesn't break the flow
+            if role == "feedback":
+                with st.expander("📝 Assessment of that answer", expanded=False):
+                    st.markdown(text)
+            elif role == "review":  # folded away in the case interview, so it doesn't break the flow
                 with st.expander("🎙️ How that answer sounded", expanded=mod is not sim):
                     st.markdown(text)
             else:
@@ -378,10 +435,16 @@ else:
                 finish(session, module_label)
 
         if session.summary is not None:
-            if session.speaking:
-                show_report(session, module_label)
-            st.subheader(summary_heading)
-            st.markdown(session.summary or "_Nothing left open._")
+            if assessed(session):
+                if session.report:
+                    scorecard.show(session.rules, session.report, session.turns, session.target_role, session.session_id)
+                if session.speaking:
+                    show_delivery(session)
+            else:
+                if session.speaking:
+                    show_report(session, module_label)
+                st.subheader(summary_heading)
+                st.markdown(session.summary or "_Nothing left open._")
             record_col, transcript_col = st.columns(2)
             record_col.download_button("Download session record", reports.session_record(session, module_label),
                                        f"prepai_session_{session.session_id}.txt")
@@ -390,7 +453,8 @@ else:
             reflection(session)
             st.caption("Saved to My progress. Start a new session to continue practising.")
         else:
-            if session.speaking and st.button("🏁 Finish interview and get my report", type="primary"):
+            if (session.speaking or assessed(session) and session.turn) and st.button(
+                    "🏁 Finish interview and get my report", type="primary"):
                 finish(session, module_label)
             if session.pending:
                 review(session)
@@ -407,9 +471,16 @@ else:
                 st.rerun()
 
     with right:
-        ui.side_panel(session)
-        with st.expander("📋 Rubric"):
-            st.markdown("\n".join(f"- **{k}** {v}" for k, v in session.rubric.items()))
+        if assessed(session):
+            st.metric("Answers", session.turn)
+            st.metric("Difficulty", f"{session.difficulty}/5")
+            with st.expander("📋 Rubric"):
+                for d in session.rules["dimensions"].values():
+                    st.markdown(f"**{d['name']}** ({d['weight']}%): {d['definition']}")
+        else:
+            ui.side_panel(session)
+            with st.expander("📋 Rubric"):
+                st.markdown("\n".join(f"- **{k}** {v}" for k, v in session.rubric.items()))
         if mod is case_coach:
             with st.expander("📖 Faculty case summary"):
                 st.markdown(case_coach.load_case_knowledge(choice)["case_summary"])

@@ -71,7 +71,7 @@ def test_spoken_answer_is_reviewed_after_the_preview(app):
     button(at, "Send this").click().run()
     assert not at.exception
     session = at.session_state.sessions[("Mock Interviewer", "behavioural")]
-    assert [r for r, _ in session.history][-1] == "review" and session.speaking[0]["structure"] == 3
+    assert "review" in [r for r, _ in session.history] and "relevance" not in session.speaking[0]
     at.sidebar.selectbox[0].select("My progress").run()
     assert not at.exception and any(s.value.startswith("Scores") for s in at.subheader)
 
