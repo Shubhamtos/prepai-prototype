@@ -56,7 +56,8 @@ def extract_gaps(reply: str) -> list:
 
 def gaps_still_open_line(reply: str) -> str:
     hits = re.findall(r"gaps still open\s*[:\-–]?\s*(.*)", reply, re.I)
-    return hits[-1].strip() if hits else ""
+    line = hits[-1].strip(" *_.:") if hits else ""
+    return line if re.search(r"[A-Za-z0-9]", line) else ""
 
 
 def write_log(record: dict) -> None:
@@ -87,8 +88,8 @@ class Session:
         self.replies = []
 
     def send(self, student_text: str) -> str:
-        self.turn += 1
         reply = self.chat.send_message(student_text).text
+        self.turn += 1  # counted only once the model has answered
         self.last_reply = reply
         self.replies.append(reply)
         self.last_gaps = extract_gaps(reply) if self.module == "case_coach" else []
@@ -101,7 +102,7 @@ class Session:
     def end(self) -> dict:
         """Writes the final log line and returns the on-screen summary."""
         summary_text = ""
-        if self.module == "case_interview_simulator" and self.closing_prompt and self.turn:
+        if self.closing_prompt and self.turn:
             summary_text = self.chat.send_message(self.closing_prompt).text
         rec = {
             "date": today(),
@@ -114,6 +115,6 @@ class Session:
         if self.module == "case_coach":
             rec["gaps_still_open"] = self.last_gaps
             rec["gaps_still_open_line"] = gaps_still_open_line(self.last_reply)
-            summary_text = rec["gaps_still_open_line"] or "; ".join(self.last_gaps)
+            summary_text = rec["gaps_still_open_line"] or "; ".join(self.last_gaps or self.all_gaps)
         write_log(rec)
         return {"record": rec, "summary": summary_text}

@@ -1,0 +1,39 @@
+from modules import coaching, common
+
+BANK_DIR = common.ROOT / "mock_interview_bank"
+
+MOCK_INTERVIEW_SYSTEM_PROMPT = """
+Role: You are a fair, realistic placement interviewer for PGPM students.
+
+Task: Run a behavioural or role-specific mock interview of the type in the
+loaded prompt.
+
+Rules: Ask one question at a time and wait for the answer. Follow up on
+vague answers. Judge only against the rubric and name the criterion. Use
+the same standard for every student; do not adjust for name, gender, age or
+background. The rubric is a draft, not yet agreed by faculty. If the student
+struggles with the same thing for several turns, suggest faculty or
+Placement Cell office hours.
+
+Refusals: Never write or rewrite an answer for the student. Never give a
+numeric score, grade or hire/no-hire verdict. Never ask about caste,
+religion, marital status, health or other protected matters.
+
+Output: After each answer, one line of rubric-based feedback, then the next
+question.
+"""
+
+CLOSING_PROMPT = (
+    "The interview is ending. Give short coaching notes across the rubric criteria: one strength and "
+    "one thing to practise next. No score and no verdict."
+)
+KICKOFF = "Please begin the interview with your first question."
+
+
+def list_prompts() -> list:
+    return coaching.list_prompts(BANK_DIR)
+
+
+def build_session(prompt_name: str, temperature: float = 0.3) -> common.Session:
+    return coaching.build_session("mock_interviewer", BANK_DIR, prompt_name,
+                                  MOCK_INTERVIEW_SYSTEM_PROMPT, CLOSING_PROMPT, temperature)

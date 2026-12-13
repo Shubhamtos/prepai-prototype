@@ -67,6 +67,7 @@ class _RetryModel:
 class _MockChat:
     def __init__(self, system_instruction: str):
         self.coach = "case-method coach" in system_instruction
+        self.system = system_instruction
         self.n = 0
 
     def send_message(self, text: str):
@@ -81,6 +82,10 @@ class _MockChat:
                 "  Question: What is the delivery cost per order?\n"
                 "Gaps still open: 2"
             )
+        elif "storytelling coach" in self.system:
+            out = "Feedback: P1 - the setting is clear.\nQuestion: What was your own role, as opposed to the team's?"
+        elif "placement interviewer" in self.system:
+            out = "Feedback: M3 - add a concrete example.\nQuestion: Tell me about a time a plan failed."
         else:
             out = (
                 "Case question: How would you size demand for this market? Take a moment to structure.\n"
