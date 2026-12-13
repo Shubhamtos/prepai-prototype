@@ -1,22 +1,13 @@
-"""Rules-based reporting from the session log (report 4.4b, 5.1a): counts only, no model, no free text."""
+"""Rules-based reporting from the stored log: no model involved."""
 import csv
 import datetime as dt
 import io
-import json
 
-from modules import common
+from modules import common, store
 
 
 def read_log() -> list:
-    if not common.LOG_PATH.exists():
-        return []
-    rows = []
-    for line in common.LOG_PATH.read_text(encoding="utf-8").splitlines():
-        try:
-            rows.append(json.loads(line))
-        except json.JSONDecodeError:
-            continue
-    return rows
+    return store.events()
 
 
 def usage_summary(records: list) -> list:
@@ -33,18 +24,36 @@ def usage_summary(records: list) -> list:
             for (w, m), v in sorted(agg.items())]
 
 
+def learning_deltas(records: list) -> list:
+    """Assurance of learning: rubric points open at the first and last turn of each ended session.
+    This is the coach's view of what is unresolved, not a score."""
+    reflections = {r["session_id"]: r for r in records if r["event"] == "reflection"}
+    rows = []
+    for r in records:
+        if r["event"] != "session_end" or "open_before" not in r:
+            continue
+        before, after = set(r["open_before"]), set(r["open_after"])
+        reflection = reflections.get(r["session_id"], {})
+        rows.append({"student": r["student_id"], "date": r["date"], "case": r["case_name"], "turns": r["turns"],
+                     "open_before": " ".join(sorted(before)), "open_after": " ".join(sorted(after)),
+                     "closed": len(before - after), "newly_open": len(after - before),
+                     "confidence_1_5": reflection.get("confidence", ""), "will_change": reflection.get("change", "")})
+    return rows
+
+
 def to_csv(rows: list) -> str:
     if not rows:
         return ""
     out = io.StringIO()
     writer = csv.DictWriter(out, fieldnames=list(rows[0]))
     writer.writeheader()
-    writer.writerows(rows)
+    # A leading =, +, - or @ would run as a formula in a spreadsheet.
+    writer.writerows({k: f"'{v}" if isinstance(v, str) and v[:1] in "=+-@" else v for k, v in r.items()} for r in rows)
     return out.getvalue()
 
 
 def session_record(session, module_label: str) -> str:
-    """Process evidence for the AI-use declaration (report 5.1a). Holds no transcript and no write-up."""
+    """Process evidence for the AI-use declaration. Holds no transcript and no write-up."""
     used = [name for key, name in (("model_answer", "a model answer"), ("grade", "a practice grade"))
             if key in session.assists]
     statement = (f"PrepAI gave {' and '.join(used)} in this session. Declare this when you submit."

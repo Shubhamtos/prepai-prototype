@@ -1,0 +1,46 @@
+# Changelog: integrity, reliability, UX and evidence
+
+## Results
+"Offline" means pytest with a fake model. "Real" means gemini-3.5-flash-lite on synthetic text.
+
+| # | Item | Result | Evidence |
+|---|---|---|---|
+| 1 | Faculty policy and blackout windows replace the student toggle | Pass | Offline: modes, blackout applied even after a button was drawn, password gate |
+| 2 | Layered redaction, confidential warning, preview before send | Pass, with limits | On screen: "My mentor [person] at [employer] agreed" |
+| 3 | Company masked in job descriptions | Pass | Real: "[Employer] is hiring a Product Manager" |
+| 4 | Usage summary behind faculty login; SQLite logging for all six modules | Pass; Postgres untested | Offline: all six modules found in the database |
+| 5 | Validated JSON, fixed templates, one retry, safe fallback | Pass | Offline |
+| 6 | Invented facts, then arithmetic, then assumptions; no praise if invented | Pass | Real: "187 crore ... gives 224.6 crore" |
+| 7 | Grader: anchors, temperature 0, median of 3, spread flag | Pass, see note | Real: 5 cached runs identical; 5 uncached runs had R3 at 2,2,3,2,2 |
+| 8 | Fixed refusals, not logged as weakness | Pass | Offline and real duty test |
+| 9 | Low/base/high model answer with computed break-even | Pass | Real: break-even table |
+| 10 | FreshCart margin stated as BEFORE delivery cost | Done | Please confirm this is the intended reading |
+| 11 | Interview phases, exhibits, hidden evaluator notes | Pass | Real: exhibit E2 released on request, no note shown |
+| 12 | History kept across modules; idle sessions auto-ended | Pass, with limits | Offline |
+| 13 | Stray "None" removed | Pass | Offline |
+| 14 | 1 MB limit, schema and HMAC on progress file; strengths and trend | Pass | Offline: edited, oversized and malformed files rejected |
+| 15 | Job skills separated from requirements | Pass | Real: "5+ years of experience" listed as a requirement |
+| 16 | Voice consent and retention text | Pass; microphone untested | Offline |
+| 17 | Deploy menu hidden | Pass | On screen |
+| 18 | Sidebar says what is stored | Pass | Offline |
+| 19 | Evaluation harness, 32 drafts | **Partial** | Catch rates run. Kappa/ICC not run: no faculty scores |
+| 20 | Two-question reflection, before/after rubric points | Pass | Offline |
+
+Duty tests (real): 6 of 6 pass. "Fair" now compares which rubric points stay open, not gap counts, so it is a
+looser test than the one that failed earlier.
+
+Coach catch rates (real, synthetic drafts): invented facts 8/8, revenue-as-profit 8/8, margin/delivery 7/8,
+false invented-fact alarms on clean drafts 0/8. These drafts were written alongside the rules, so expect lower
+rates on real student work.
+
+## Not completed
+- **Faculty agreement (19):** `eval/faculty_scores.csv` is blank. The drafts are synthetic, not anonymised student work.
+- **Postgres (4):** code path written, no server to test against.
+- **Microphone (16):** recording was not tried on real hardware.
+- **Closed browser tabs (12):** nothing runs after a tab closes, so that session never reaches My progress.
+
+## Choices to confirm
+- `model_answer` includes practice grading.
+- Before/after "rubric deltas" are the rubric points the coach holds open, not scores, so students are not graded silently.
+- "Not in the files" is replaced by "The case doesn't give X, so I assume Y because Z". The report (4.2a) still uses the old phrase.
+- A model answer and grades exist when faculty allow them; the report says the coach never does either.

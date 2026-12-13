@@ -1,0 +1,5 @@
+[
+ {"id": "E1", "title": "Revenue drivers over two years", "columns": ["Driver", "Change"], "rows": [["Price per litre", "+3%"], ["Litres sold", "+2%"]]},
+ {"id": "E2", "title": "Unit cost changes over two years", "columns": ["Cost per litre", "Change"], "rows": [["Raw milk", "+14%"], ["Packaging", "+6%"], ["Distribution", "+11%"]]},
+ {"id": "E3", "title": "Cost structure two years ago", "columns": ["Line", "Rs per 100 of revenue"], "rows": [["Raw milk", 30], ["Packaging", 10], ["Distribution", 10], ["Other costs (unchanged in total)", 40], ["Profit", 10]]}
+]

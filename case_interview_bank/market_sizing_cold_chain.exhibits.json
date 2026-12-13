@@ -1,0 +1,5 @@
+[
+ {"id": "E1", "title": "City population", "columns": ["Measure", "Value"], "rows": [["Population", "20 lakh"], ["Average household size", "4.2 people"]]},
+ {"id": "E2", "title": "Appliance ownership", "columns": ["Measure", "Value"], "rows": [["Urban households owning a fridge-freezer", "35%"]]},
+ {"id": "E3", "title": "Order data", "columns": ["Measure", "Value"], "rows": [["Typical cold-chain delivery order", "Rs 300"]]}
+]

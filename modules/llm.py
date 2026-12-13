@@ -1,14 +1,21 @@
-"""Thin Gemini wrapper. Set PREPAI_MOCK=1 for an offline smoke-test mode
-(canned replies; its output is NOT evidence for the report)."""
+"""Gemini wrapper. PREPAI_MOCK=1 gives offline fake replies (NOT evidence for the report).
+structured() is the only way coaches and graders read a reply."""
 import json
 import os
+import re
+import time
 from types import SimpleNamespace
 
 from dotenv import load_dotenv
+from pydantic import ValidationError
+
+from modules import settings
 
 load_dotenv()
 
 MODEL_NAME = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite")
+MOCK_QUEUE = []  # tests push raw reply strings here to override the fake model
+SENT = []  # fake model only: everything it received
 
 
 def is_mock() -> bool:
@@ -18,24 +25,15 @@ def is_mock() -> bool:
 def _configure():
     import google.generativeai as genai
 
-    key = os.getenv("GEMINI_API_KEY")
+    key = settings.secret("GEMINI_API_KEY")
     if not key:
-        try:  # Streamlit Community Cloud: App settings > Secrets
-            import streamlit as st
-            key = st.secrets.get("GEMINI_API_KEY")
-        except Exception:
-            key = None
-    if not key:
-        raise RuntimeError("GEMINI_API_KEY missing. Put it in .env (see .env.example) or set PREPAI_MOCK=1.")
+        raise RuntimeError("GEMINI_API_KEY missing. Put it in .env or Streamlit secrets, or set PREPAI_MOCK=1.")
     genai.configure(api_key=key)
     return genai
 
 
 def _retry(fn, tries=8):
     """Back off on free-tier rate limits (HTTP 429 / ResourceExhausted)."""
-    import re
-    import time
-
     for i in range(tries):
         try:
             return fn()
@@ -48,73 +46,77 @@ def _retry(fn, tries=8):
             time.sleep(float(m.group(1)) + 1 if m else 10)
 
 
-class _RetryChat:
-    def __init__(self, chat):
-        self._chat = chat
+class _Chat:
+    def __init__(self, chat, system):
+        self._chat, self.system, self.expect = chat, system, ""
 
     def send_message(self, text):
         return _retry(lambda: self._chat.send_message(text))
 
 
-class _RetryModel:
-    def __init__(self, model):
-        self._model = model
-
-    def start_chat(self, history=None):
-        return _RetryChat(self._model.start_chat(history=history or []))
+def _fake(expect: str, system: str) -> dict:
+    codes = re.findall(r"^#{1,4}\s*([A-Z]\d+)\s*:", system, re.M) or ["R1"]
+    a, b = codes[0], codes[-1]
+    return {
+        "CoachTurn": {"gap": "The success measure is not stated", "rubric_code": a, "reasoning": "No target is named.",
+                      "question": "How will you know the entry worked?", "open_gaps": [a, b], "strength": "Clear decision."},
+        "FeedbackTurn": {"feedback": "The example is thin.", "rubric_code": b, "needs_practice": True,
+                         "question": "What was your own part?"},
+        "InterviewTurn": {"evaluator_note": {"rubric_code": a, "observation": "SECRET-NOTE weak split",
+                                             "needs_practice": True},
+                          "reply": "Understood.", "question": "What would you look at next?", "phase_complete": True},
+        "Notes": {"notes": [{"rubric_code": a, "strength": "Clear opening", "practise": ""},
+                            {"rubric_code": b, "strength": "", "practise": "Summarise at the end"}]},
+        "Grade": {"scores": [{"rubric_code": c, "score": 3, "reason": "Partly done."} for c in codes]},
+        "ModelAnswer": {"objective": "Decide on entry.", "assumptions": ["The case doesn't give rent, so I assume it."],
+                        "scenarios": [{"name": n, "order_value_rs": v, "margin_pct_before_delivery": 12,
+                                       "delivery_cost_rs": 40, "monthly_fixed_cost_rs": 900000}
+                                      for n, v in (("low", 450), ("base", 550), ("high", 650))],
+                        "risks": ["Thin margin"], "recommendation": "Pilot first."},
+        "JobProfile": {"skills": ["Prioritisation", "3+ years of product experience"], "requirements": ["MBA"]},
+    }[expect]
 
 
 class _MockChat:
-    def __init__(self, system_instruction: str):
-        self.coach = "case-method coach" in system_instruction
-        self.system = system_instruction
-        self.n = 0
+    def __init__(self, system):
+        self.system, self.expect = system, ""
 
-    def send_message(self, text: str):
-        self.n += 1
-        if "write model answers" in self.system:
-            out = "Model answer (offline sample): objective, market, economics, risks, recommendation."
-        elif "practice grade" in self.system:
-            out = "Practice score (offline sample), not a faculty grade: R1 3/5, R2 2/5."
-        elif self.coach:
-            out = (
-                "- Gap: Market size assumption is never stated\n"
-                "  Why it matters: R2 Assumptions\n"
-                "  Question: What figure are you assuming for addressable households, and why?\n"
-                "- Gap: No cost side of the unit economics\n"
-                "  Why it matters: R3 Quantitative support\n"
-                "  Question: What is the delivery cost per order?\n"
-                "Gaps still open: 2"
-            )
-        elif "storytelling coach" in self.system:
-            out = "Feedback: P1 - the setting is clear.\nQuestion: What was your own role, as opposed to the team's?"
-        elif "placement interviewer" in self.system:
-            out = "Feedback: M3 - add a concrete example.\nQuestion: Tell me about a time a plan failed."
-        else:
-            out = (
-                "Case question: How would you size demand for this market? Take a moment to structure.\n"
-                "Feedback: Structuring - a clear first split, but no priorities stated."
-            )
-        return SimpleNamespace(text=out)
+    def send_message(self, text):
+        SENT.append(text)
+        return SimpleNamespace(text=MOCK_QUEUE.pop(0) if MOCK_QUEUE else json.dumps(_fake(self.expect, self.system)))
 
 
-class _MockModel:
-    def __init__(self, system_instruction: str):
-        self.si = system_instruction
-
-    def start_chat(self, history=None):
-        return _MockChat(self.si)
-
-
-def get_model(system_instruction: str, temperature: float = 0.3):
+def get_chat(system: str, schema, temperature: float = 0.3):
+    """A chat whose replies are JSON for `schema`."""
+    full = (system + "\n\nReply with ONLY a JSON object matching this schema. Write plain sentences in the values: "
+            "no labels, headings, disclaimers or markdown.\n" + json.dumps(schema.model_json_schema()))
     if is_mock():
-        return _MockModel(system_instruction)
+        return _MockChat(full)
     genai = _configure()
-    return _RetryModel(genai.GenerativeModel(
-        MODEL_NAME,
-        system_instruction=system_instruction,
-        generation_config={"temperature": temperature},
-    ))
+    model = genai.GenerativeModel(MODEL_NAME, system_instruction=full, generation_config={
+        "temperature": temperature, "response_mime_type": "application/json"})
+    return _Chat(model.start_chat(history=[]), full)
+
+
+def _parse(text: str, schema, check):
+    text = re.sub(r"^\s*```(?:json)?|```\s*$", "", text.strip())
+    reply = schema.model_validate_json(text)
+    if check:
+        check(reply)
+    return reply
+
+
+def structured(chat, message: str, schema, check=None, extra: str = ""):
+    """Returns a validated object, retrying once. None means: show the safe fallback."""
+    chat.expect = schema.__name__
+    prompt = message + extra
+    for attempt in range(2):
+        text = chat.send_message(prompt).text
+        try:
+            return _parse(text, schema, check)
+        except (ValidationError, ValueError) as e:
+            prompt = f"That reply was rejected: {str(e)[:300]}. Send only the corrected JSON."
+    return None
 
 
 TRANSCRIBE_PROMPT = (
@@ -135,16 +137,12 @@ def transcribe(audio: bytes, mime_type: str = "audio/wav") -> str:
 
 
 def generate_json(prompt: str):
-    """One-shot JSON helper for gap extraction and answer-key matching.
-    Returns parsed JSON, or None in mock mode / on failure (callers fall back)."""
+    """One-shot JSON helper for the answer-key matcher. None in mock mode or on failure."""
     if is_mock():
         return None
     try:
         genai = _configure()
-        m = genai.GenerativeModel(
-            MODEL_NAME,
-            generation_config={"temperature": 0, "response_mime_type": "application/json"},
-        )
+        m = genai.GenerativeModel(MODEL_NAME, generation_config={"temperature": 0, "response_mime_type": "application/json"})
         return json.loads(_retry(lambda: m.generate_content(prompt)).text)
     except Exception:
         return None

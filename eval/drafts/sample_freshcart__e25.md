@@ -1,0 +1,1 @@
+The decision is whether to enter the tier-2 city, judged on contribution after delivery within 18 months. The case gives a 9% margin before delivery. At Rs 650 that is Rs 58.50, less Rs 48 delivery, leaving Rs 10.50. We should review after six months.

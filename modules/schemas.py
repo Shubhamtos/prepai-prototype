@@ -1,0 +1,103 @@
+"""Every model reply is strict JSON validated here. The UI adds all labels and disclaimers."""
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+
+class Strict(BaseModel):
+    model_config = ConfigDict(extra="forbid", str_strip_whitespace=True)
+
+
+class Figure(Strict):
+    claim: str = Field(description="the draft's words for a figure it derives")
+    expression: str = Field(description="numbers and + - * / only, using the draft's inputs, in base units")
+    stated_text: str = Field(description="the result copied exactly as the draft writes it, e.g. '187 crore'")
+
+
+class CoachTurn(Strict):
+    derived_figures: list[Figure] = Field(default_factory=list, description="every figure the draft calculates")
+    invented_facts: list[str] = Field(default_factory=list, description="claims the case does not give")
+    calculation_errors: list[str] = Field(default_factory=list, description="wrong arithmetic, revenue called profit")
+    strength: str = Field("", description="one concrete strength, or empty")
+    gap: str = Field(min_length=3, description="addressed to the student as 'you'")
+    rubric_code: str
+    reasoning: str = Field(description="why you ask, addressed to the student as 'you'")
+    question: str = Field(min_length=3, description="one question")
+    open_gaps: list[str] = Field(description="rubric codes not yet resolved")
+    repeated_misconception: bool = False
+
+
+class FeedbackTurn(Strict):
+    feedback: str = Field("", description="one line on the last answer; empty for the opening question")
+    rubric_code: str = ""
+    needs_practice: bool = False
+    question: str = Field(min_length=3)
+
+
+class EvaluatorNote(Strict):
+    rubric_code: str = ""
+    observation: str = ""
+    needs_practice: bool = False
+
+
+class InterviewTurn(Strict):
+    evaluator_note: EvaluatorNote = Field(default_factory=EvaluatorNote, description="private, never shown")
+    reply: str = Field("", description="to the candidate: answer a clarification or acknowledge. No evaluation.")
+    question: str
+    phase_complete: bool = False
+    exhibit_id: str = ""
+
+    @field_validator("question")
+    @classmethod
+    def ends_with_question(cls, v):
+        if not v.rstrip().endswith("?"):
+            raise ValueError("question must end with '?'")
+        return v
+
+
+class Note(Strict):
+    rubric_code: str
+    strength: str = ""
+    practise: str = ""
+
+
+class Notes(Strict):
+    notes: list[Note]
+
+
+class Score(Strict):
+    rubric_code: str
+    score: int = Field(ge=1, le=5)
+    reason: str
+
+
+class Grade(Strict):
+    scores: list[Score]
+
+
+class Scenario(Strict):
+    name: Literal["low", "base", "high"]
+    order_value_rs: float = Field(gt=0)
+    margin_pct_before_delivery: float = Field(gt=0, lt=100)
+    delivery_cost_rs: float = Field(ge=0)
+    monthly_fixed_cost_rs: float = Field(gt=0, description="running cost plus capex recovery")
+
+
+class ModelAnswer(Strict):
+    objective: str
+    assumptions: list[str] = Field(description="each as: The case doesn't give X, so I assume Y because Z.")
+    scenarios: list[Scenario]
+    risks: list[str]
+    recommendation: str
+
+    @field_validator("scenarios")
+    @classmethod
+    def low_base_high(cls, v):
+        if sorted(s.name for s in v) != ["base", "high", "low"]:
+            raise ValueError("need exactly one low, one base and one high scenario")
+        return v
+
+
+class JobProfile(Strict):
+    skills: list[str] = Field(description="abilities that can be tested in an interview")
+    requirements: list[str] = Field(description="eligibility: years of experience, degrees, certificates, location")

@@ -1,0 +1,1 @@
+The decision is whether to enter the tier-2 city, judged on contribution after delivery within 18 months. At 72,000 orders a month and Rs 650 each we make a profit of Rs 4.68 crore a month. Next step: validate demand.

@@ -1,0 +1,1 @@
+We recommend looking at entry through market, competition and capability. I assume a tier-2 order value of Rs 550; margin is Rs 49.50 and, after Rs 48 delivery, Rs 1.50 per order. Recommendation: pilot first.

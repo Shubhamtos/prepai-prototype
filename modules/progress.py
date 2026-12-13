@@ -1,51 +1,91 @@
-"""Which rubric points keep coming up as weak. There is no login, so the history lives in the
-browser session and in a file the student downloads and brings back."""
+"""Strengths and weak points over time. No login: history lives in the browser session and in a signed
+file the student downloads and brings back. An edited file fails the signature and is rejected."""
+import hashlib
+import hmac
 import json
 
-from modules import common, llm
+import jsonschema
+
+from modules import common, settings, store
+
+MAX_BYTES = 1_000_000
+_STRINGS = {"type": "array", "items": {"type": "string", "maxLength": 120}, "maxItems": 40}
+SCHEMA = {
+    "type": "object", "additionalProperties": False, "required": ["version", "student_id", "sessions", "signature"],
+    "properties": {
+        "version": {"const": 1},
+        "student_id": {"type": "string", "pattern": "^[0-9a-f]{12}$"},
+        "signature": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "sessions": {"type": "array", "maxItems": 2000, "items": {
+            "type": "object", "additionalProperties": False,
+            "required": ["session_id", "date", "module", "strong", "weak"],
+            "properties": {"session_id": {"type": "string", "maxLength": 40},
+                           "date": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
+                           "module": {"type": "string", "maxLength": 60}, "strong": _STRINGS, "weak": _STRINGS}}},
+    },
+}
 
 
-def weak_points(session, summary: str) -> list:
-    """Rubric points to practise after one session, as 'R2 Assumptions'."""
-    feedback = "\n\n".join(session.replies + [summary or ""])
-    data = llm.generate_json(
-        "From this coaching feedback, list the ids of rubric criteria where the student still needs "
-        'practice (not the ones praised). Return JSON {"weak": ["..."]}.\n'
-        f"RUBRIC: {json.dumps(session.rubric)}\nFEEDBACK:\n{feedback}"
-    )
-    if isinstance(data, dict) and isinstance(data.get("weak"), list):
-        ids = [i for i in session.rubric if i in data["weak"]]
-    else:
-        ids = common.rubric_refs(feedback, session.rubric)
-    return [f"{i} {session.rubric[i]}" for i in ids]
+def _key() -> bytes:
+    return (settings.secret("PROGRESS_HMAC_KEY") or store.server_key("progress_hmac")).encode()
 
 
-def entry(session, module_label: str, summary: str) -> dict:
+def _sign(body: dict) -> str:
+    canonical = json.dumps(body, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hmac.new(_key(), canonical.encode(), hashlib.sha256).hexdigest()
+
+
+def student_id(pilot_code: str) -> str:
+    """A stable pseudonym from a faculty-issued code; the code itself is never stored."""
+    return hmac.new(_key(), ("student:" + pilot_code.strip().lower()).encode(), hashlib.sha256).hexdigest()[:12]
+
+
+def entry(session, module_label: str, strong: list, weak: list) -> dict:
+    name = lambda codes: [f"{c} {session.rubric[c]}" for c in codes]
     return {"session_id": session.session_id, "date": common.today(), "module": module_label,
-            "weak": weak_points(session, summary)}
+            "strong": name(strong), "weak": name(weak)}
 
 
-def merge(history: list, uploaded: bytes) -> list:
-    """Adds the sessions from a downloaded file. Raises ValueError if it is not one."""
-    rows = json.loads(uploaded.decode("utf-8"))
-    keys = ("session_id", "date", "module")
-    if not isinstance(rows, list) or not all(
-            isinstance(r, dict) and all(isinstance(r.get(k), str) for k in keys)
-            and isinstance(r.get("weak"), list) and all(isinstance(w, str) for w in r["weak"])
-            for r in rows):
-        raise ValueError("not a PrepAI progress file")
+def upsert(history: list, row: dict) -> list:
+    if any(r["session_id"] == row["session_id"] for r in history):
+        return [row if r["session_id"] == row["session_id"] else r for r in history]
+    return history + [row]
+
+
+def export(history: list, sid: str) -> str:
+    body = {"version": 1, "student_id": sid, "sessions": history}
+    return json.dumps(dict(body, signature=_sign(body)), indent=1, ensure_ascii=False)
+
+
+def load(uploaded: bytes) -> tuple:
+    """(student_id, sessions) from a downloaded file. ValueError if malformed, too big or edited."""
+    if len(uploaded) > MAX_BYTES:
+        raise ValueError("That file is larger than 1 MB.")
+    try:
+        data = json.loads(uploaded.decode("utf-8"))
+        jsonschema.validate(data, SCHEMA)
+    except (UnicodeDecodeError, json.JSONDecodeError, jsonschema.ValidationError, RecursionError):
+        raise ValueError("That is not a PrepAI progress file.")
+    signature = data.pop("signature")
+    if not hmac.compare_digest(signature, _sign(data)):
+        raise ValueError("That file has been changed since PrepAI created it, or comes from another server.")
+    return data["student_id"], data["sessions"]
+
+
+def merge(history: list, more: list) -> list:
     seen = {r["session_id"] for r in history}
-    return history + [r for r in rows if r["session_id"] not in seen]
+    return sorted(history + [r for r in more if r["session_id"] not in seen], key=lambda r: r["date"])
 
 
 def summary_table(history: list) -> list:
-    """Most frequently weak first."""
+    """One row per rubric point, weakest first, with the direction of travel."""
     agg = {}
-    for r in history:
-        for point in r["weak"]:
-            row = agg.setdefault((r["module"], point), {"times": 0, "last": ""})
-            row["times"] += 1
-            row["last"] = max(row["last"], r["date"])
-    rows = [{"module": m, "rubric point": p, "sessions weak": v["times"], "last seen": v["last"]}
-            for (m, p), v in agg.items()]
-    return sorted(rows, key=lambda x: (-x["sessions weak"], x["module"], x["rubric point"]))
+    for r in history:  # oldest first
+        for status in ("strong", "weak"):
+            for point in r[status]:
+                agg.setdefault((r["module"], point), []).append(status)
+    trends = {("weak", "strong"): "improving", ("strong", "weak"): "slipping",
+              ("weak", "weak"): "still weak", ("strong", "strong"): "holding"}
+    rows = [{"module": m, "rubric point": p, "times strong": s.count("strong"), "times weak": s.count("weak"),
+             "trend": trends[(s[0], s[-1])] if len(s) > 1 else "first session"} for (m, p), s in agg.items()]
+    return sorted(rows, key=lambda x: (-x["times weak"], x["times strong"], x["module"], x["rubric point"]))

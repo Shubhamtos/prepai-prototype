@@ -3,3 +3,7 @@ venv/
 __pycache__/
 logs/*.jsonl
 test_harness/results/
+
+.streamlit/secrets.toml
+data/
+eval/results/

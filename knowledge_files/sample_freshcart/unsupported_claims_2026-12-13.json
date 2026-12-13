@@ -1,0 +1,5 @@
+[
+  {"fact": "Competitor pricing is not given in the case", "pattern": "(?:competitors?|rivals?|kirana)[^.;]{0,60}(?:charg\\w*|pric\\w*|fees?|discount\\w*)"},
+  {"fact": "Customer survey results are not given in the case", "pattern": "\\bsurvey\\w*\\b|customers (?:said|told|prefer\\w*)"},
+  {"fact": "Real estate costs beyond the dark store are not given in the case", "pattern": "\\b(?:rent|rental|lease)\\b[^.;]{0,40}\\d|real estate[^.;]{0,40}\\d"}
+]

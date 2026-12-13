@@ -1,0 +1,1 @@
+The question is if one dark store in the tier-2 city can pay for itself. Break-even volume is not given, so I would estimate it from net contribution after delivery and fixed costs. Recommendation: do not enter yet.

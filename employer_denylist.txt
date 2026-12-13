@@ -1,0 +1,86 @@
+# Employers and brands removed from student text. One per line, case-insensitive. Add your own.
+Accenture
+Adani
+Aditya Birla
+Airtel
+Amazon
+Amul
+Apple
+Asian Paints
+Axis Bank
+Bain
+Bajaj
+BCG
+Boston Consulting Group
+Britannia
+Byju's
+Capgemini
+Cipla
+Coca-Cola
+Cognizant
+Dabur
+Deloitte
+Dr. Reddy's
+EY
+Ernst & Young
+Flipkart
+Godrej
+Goldman Sachs
+Google
+HCL
+HDFC
+Hindustan Unilever
+HUL
+IBM
+ICICI
+Infosys
+ITC
+JPMorgan
+JP Morgan
+Jio
+Kotak
+KPMG
+Larsen & Toubro
+L&T
+Mahindra
+Marico
+Maruti
+McKinsey
+Meesho
+Meta
+Microsoft
+Morgan Stanley
+Myntra
+Nestle
+Nykaa
+Ola
+Oracle
+Paytm
+PepsiCo
+PhonePe
+Procter & Gamble
+P&G
+PwC
+Razorpay
+Reckitt
+Reliance
+Salesforce
+Samsung
+SAP
+State Bank of India
+SBI
+Sun Pharma
+Swiggy
+Tata
+Tata Consultancy Services
+TCS
+Tech Mahindra
+Titan
+Uber
+Unilever
+Vedanta
+Vodafone
+Wipro
+Yes Bank
+Zepto
+Zomato

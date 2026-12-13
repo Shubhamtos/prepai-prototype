@@ -1,0 +1,1 @@
+Management wants to know whether tier-2 entry adds profit without distracting the metros. I have not yet estimated running costs; without them break-even cannot be stated. Recommendation: pilot first.
