@@ -6,7 +6,7 @@ from conftest import button
 
 from modules import llm, mock_interviewer, progress, voice
 
-STAR = "STAR (experience stories)"
+JUNK = ["junk", "junk"]
 
 
 def wav(*blocks, rate=8000):
@@ -36,33 +36,35 @@ def test_confidence_drops_with_hesitation():
 
 def test_review_scores_structure_and_only_shows_real_quotes():
     d = voice.delivery("I led the team and we finished.", 40)
-    text, scores = voice.review("Tell me about a time you led.", "I led the team and we finished.", STAR, d)
+    text, scores = voice.review("Tell me about a time you led.", "I led the team and we finished.", d)
     assert scores["structure"] == 3 and scores["relevance"] == 4
     assert "✅ Situation: “I led the team”" in text and "❌ Result" in text and "not a grade" in text
-    text, _ = voice.review("Q", "Something else entirely.", STAR, d)
+    text, _ = voice.review("Q", "Something else entirely.", d)
     assert "“I led the team”" not in text
 
 
-def test_review_without_structure_and_when_the_model_fails():
+def test_no_structure_needed_and_when_the_model_fails():
     d = voice.delivery("Is that total profit?", 4)
-    text, scores = voice.review("Q", "Is that total profit?", voice.NO_CHECK, d)
-    assert "structure" not in scores and "Structure," not in text
-    llm.MOCK_QUEUE[:] = ["junk", "junk"]
-    text, scores = voice.review("Q", "A", STAR, d)
+    llm.MOCK_QUEUE[:] = ['{"framework": "None", "parts": [], "relevance": 5, "relevance_reason": "r", "improve": "i"}']
+    text, scores = voice.review("Q", "Is that total profit?", d)
+    assert "structure" not in scores and "Structure," not in text and "Under 30" not in text
+    llm.MOCK_QUEUE[:] = list(JUNK)
+    text, scores = voice.review("Q", "A", d)
     assert set(scores) == {"confidence"} and "could not be checked" in text
 
 
-def test_frameworks_by_context():
-    assert voice.default_framework("case_interview_simulator", "x").startswith("Pyramid")
-    assert voice.default_framework("mock_interviewer", "role_product").startswith("PREP")
-    assert voice.default_framework("mock_interviewer", "resume").startswith("STAR")
+def test_parts_must_match_the_structure_the_model_chose():
+    wrong = ('{"framework": "PREP", "parts": [{"name": "Situation", "present": true}], "relevance": 5, '
+             '"relevance_reason": "r", "improve": "i"}')
+    llm.MOCK_QUEUE[:] = [wrong, wrong]
+    assert "structure" not in voice.review("Q", "A", voice.delivery("A", 40))[1]
 
 
 def test_spoken_answer_is_reviewed_after_the_preview(app):
     at = app("Mock Interviewer")
     session = at.session_state.sessions[("Mock Interviewer", "behavioural")]
     session.pending = {"raw": "I led the team.", "clean": "I led the team.", "removed": [],
-                       "spoken": {"framework": STAR, "delivery": voice.delivery("I led the team.", 40)}}
+                       "spoken": {"delivery": voice.delivery("I led the team.", 40)}}
     at.run()
     button(at, "Send this").click().run()
     assert not at.exception
@@ -91,3 +93,8 @@ def test_menu_has_one_interview_module_and_no_jd(app):
 def test_one_slip_does_not_lower_confidence():
     d = voice.delivery("Um, I think we had late deliveries and I mapped the process to fix it, you know.", 6)
     assert voice.confidence(d) == (5, [])
+
+
+def test_student_is_not_asked_to_pick_a_structure(app):
+    at = app("Mock Interviewer")
+    assert not [b for b in at.selectbox if "tructure" in b.label]

@@ -107,6 +107,7 @@ class Part(Strict):
 
 
 class SpeechReview(Strict):
+    framework: Literal["STAR", "PREP", "Pyramid", "None"]
     parts: list[Part]
     relevance: int = Field(ge=1, le=5)
     relevance_reason: str

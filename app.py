@@ -95,7 +95,8 @@ def deliver(session, clean: str, spoken: dict = None, own_work: bool = True):
     session.history += [("user", clean), ("assistant", reply)]
     if spoken and session.turn > counted:  # not for a refused or failed message
         with st.spinner("Reviewing how you answered..."):
-            text, scores = voice.review(question, clean, spoken["framework"], spoken["delivery"])
+            text, scores = voice.review(question, clean, spoken["delivery"],
+                                        f"{session.module}: {session.case_name}".replace("_", " "))
         session.history.append(("review", text))
         session.speaking.append(scores)
         session.log("speaking", **scores)
@@ -121,13 +122,10 @@ def review(session):
             deliver(session, pending["clean"], pending["spoken"])
 
 
-def voice_answer(session, choice: str):
+def voice_answer(session):
     with st.expander("🎙️ Answer by voice"):
-        st.caption("After a spoken answer you get feedback on structure, relevance and confidence in delivery.")
-        names = list(voice.FRAMEWORKS)
-        framework = st.selectbox("Structure to check against", names,
-                                 index=names.index(voice.default_framework(session.module, choice)),
-                                 key=f"framework_{session.session_id}")
+        st.caption("After a spoken answer you get feedback on structure, relevance and confidence in delivery. "
+                   "The structure that fits the question is picked for you.")
         st.markdown(RETENTION)
         if not st.checkbox("I have read this and agree to record", key="voice_ok"):
             return
@@ -142,7 +140,7 @@ def voice_answer(session, choice: str):
             st.info("No speech was heard. Record again.")
             return
         measured = voice.delivery(text, voice.seconds(data), voice.long_pauses(data))
-        queue(session, text, {"framework": framework, "delivery": measured})
+        queue(session, text, {"delivery": measured})
         st.rerun()
 
 
@@ -366,7 +364,7 @@ else:
                     if column.button(name, key=f"quick_{name}", use_container_width=True):
                         deliver(session, message, own_work=False)  # fixed app text: nothing to redact or preview
             if mod is not case_coach:
-                voice_answer(session, choice)
+                voice_answer(session)
             if text := st.chat_input("Reply to your coach..." if mod is case_coach else "Think out loud..."):
                 if guard.is_blocked_request(text):  # fixed reply, so nothing needs previewing
                     deliver(session, privacy.redact(text)[0])
