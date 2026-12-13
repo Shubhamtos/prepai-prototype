@@ -72,7 +72,11 @@ class _MockChat:
 
     def send_message(self, text: str):
         self.n += 1
-        if self.coach:
+        if "write model answers" in self.system:
+            out = "Model answer (offline sample): objective, market, economics, risks, recommendation."
+        elif "practice grade" in self.system:
+            out = "Practice score (offline sample), not a faculty grade: R1 3/5, R2 2/5."
+        elif self.coach:
             out = (
                 "- Gap: Market size assumption is never stated\n"
                 "  Why it matters: R2 Assumptions\n"

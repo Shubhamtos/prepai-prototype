@@ -89,6 +89,8 @@ class Session:
         self.last_gaps = []
         self.all_gaps = []
         self.replies = []
+        self.student_texts = []  # held in memory for grading; never logged
+        self.assists = set()  # "model_answer" / "grade", for the session record
 
     def open(self, kickoff: str) -> str:
         """The coach's opening question. Not a student turn, so it is neither counted nor logged."""
@@ -97,6 +99,7 @@ class Session:
     def send(self, student_text: str) -> str:
         reply = self.chat.send_message(student_text).text
         self.turn += 1  # counted only once the model has answered
+        self.student_texts.append(student_text)
         self.last_reply = reply
         self.replies.append(reply)
         self.last_gaps = extract_gaps(reply) if self.module == "case_coach" else []

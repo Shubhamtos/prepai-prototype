@@ -1,8 +1,8 @@
-"""PrepAI prototype UI. Deliberately has no login and no grade/score field."""
+"""PrepAI prototype UI. No login. Grading and model answers exist only behind an off-by-default switch."""
 import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
-from modules import mock_interviewer, privacy, project_storyteller, reports
+from modules import assessor, mock_interviewer, privacy, project_storyteller, reports
 
 st.set_page_config(page_title="PrepAI prototype", page_icon="🎓")
 
@@ -62,7 +62,9 @@ mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
 
 with st.sidebar:
     choice = st.selectbox(picker, list_choices(), format_func=pretty)
-    st.caption("Coaching only. No grades are given or stored.")
+    assist = mod is case_coach and st.toggle("Allow model answer and grade", value=False)
+    st.caption("Practice grades are shown on screen and not stored." if assist
+               else "Coaching only. No grades are given or stored.")
     start = st.button("Start new session")
     end = st.button("End session")
 
@@ -80,7 +82,11 @@ if session is None:
     st.info("No prompts found for this module.")
     st.stop()
 
-st.write(intro)
+st.write("Paste your draft case analysis below. You can also ask for a model answer or a practice grade."
+         if assist else intro)
+if assist:
+    st.warning("Model answer and grade are on. Do not submit a model answer as your own work. "
+               "The session record will show that you used it.")
 st.caption("Do not type names of employers, clients or people. Common identifiers are removed "
            "before the model sees your text, but not every name can be caught.")
 if mod in DRAFT_RUBRIC:
@@ -99,6 +105,22 @@ if mod is not case_coach and not st.session_state.chat and st.session_state.summ
 for role, text in st.session_state.chat:
     with st.chat_message(role):
         st.markdown(text)
+
+if assist and st.session_state.summary is None:
+    left, right = st.columns(2)
+    request = None
+    if left.button("Write model answer"):
+        request = ("Show me a model answer.", assessor.model_answer)
+    if right.button("Grade my draft"):
+        if session.turn:
+            request = ("Grade my draft.", assessor.grade)
+        else:
+            st.info("Send your draft first.")
+    if request:
+        reply = ask_model(lambda: request[1](session))
+        if reply is not None:
+            st.session_state.chat += [("user", request[0]), ("assistant", reply)]
+            st.rerun()
 
 if st.session_state.summary is None and end:
     if not session.turn:

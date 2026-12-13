@@ -39,6 +39,26 @@ class Tests(unittest.TestCase):
         self.assertEqual(common.gaps_still_open_line("**Gaps still open:**\n- cost side\n* risks\n2. break-even."),
                          "cost side; risks; break-even")
 
+    def test_answer_and_grade_are_off_by_default(self):
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+        self.assertFalse(at.toggle[0].value)
+        self.assertNotIn("Grade my draft", [b.label for b in at.button])
+
+    def test_answer_and_grade_when_allowed(self):
+        at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
+        at.toggle[0].set_value(True).run()
+        button = lambda label: next(b for b in at.button if b.label == label)
+        button("Grade my draft").click().run()
+        self.assertEqual([i.value for i in at.info], ["Send your draft first."])
+        at.chat_input[0].set_value("My draft").run()
+        button("Grade my draft").click().run()
+        button("Write model answer").click().run()
+        self.assertFalse(at.exception)
+        session = at.session_state["session"]
+        self.assertEqual(session.assists, {"grade", "model_answer"})
+        self.assertIn("a model answer and a practice grade", reports.session_record(session, "Case Coach"))
+        self.assertNotIn("Practice score", common.LOG_PATH.read_text())
+
     def test_usage_view(self):
         at = AppTest.from_file(str(ROOT / "app.py"), default_timeout=30).run()
         at.sidebar.selectbox[0].select("Usage summary (RA view)").run()

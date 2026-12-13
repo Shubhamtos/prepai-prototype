@@ -12,7 +12,7 @@ Setup: `python3 -m venv venv && source venv/bin/activate && pip install -r requi
 
 `PREPAI_MOCK=1` runs everything offline with canned replies to check the plumbing. Its output is not evidence.
 
-The app also has a usage summary (counts only) and a downloadable session record for the AI-use declaration. Student text is redacted for common identifiers before it is sent to the model.
+The app also has a usage summary (counts only) and a downloadable session record for the AI-use declaration. Case Coach has an off-by-default switch for a model answer and a practice grade, which departs from the report's coach-never-grades rule. Student text is redacted for common identifiers before it is sent to the model.
 
 The rubrics in `storyteller_bank/` and `mock_interview_bank/` are drafts that the faculty guide has not agreed.
 

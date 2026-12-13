@@ -45,6 +45,10 @@ def to_csv(rows: list) -> str:
 
 def session_record(session, module_label: str) -> str:
     """Process evidence for the AI-use declaration (report 5.1a). Holds no transcript and no write-up."""
+    used = [name for key, name in (("model_answer", "a model answer"), ("grade", "a practice grade"))
+            if key in session.assists]
+    statement = (f"PrepAI gave {' and '.join(used)} in this session. Declare this when you submit."
+                 if used else "PrepAI asked questions and gave feedback. It did not write or grade any work.")
     return "\n".join([
         "PrepAI session record (for your AI-use declaration)",
         f"Date: {common.today()}",
@@ -52,5 +56,5 @@ def session_record(session, module_label: str) -> str:
         f"Case or prompt: {session.case_name}",
         f"Session id: {session.session_id}",
         f"Turns: {session.turn}",
-        "PrepAI asked questions and gave feedback. It did not write or grade any work.",
+        statement,
     ]) + "\n"
