@@ -23,7 +23,7 @@ SCHEMA = {
                            "date": {"type": "string", "pattern": r"^\d{4}-\d{2}-\d{2}$"},
                            "module": {"type": "string", "maxLength": 60}, "strong": _STRINGS, "weak": _STRINGS,
                            "speaking": {"type": "object", "additionalProperties": False, "properties": {
-                               k: {"type": "number"} for k in ("answers", "overall", "structure", "relevance", "clarity", "fluency", "confidence")}}}}},
+                               k: {"type": "number"} for k in ("answers", "cv_defence", "overall", "structure", "relevance", "clarity", "fluency", "confidence")}}}}},
     },
 }
 
@@ -56,6 +56,8 @@ def entry(session, module_label: str, strong: list, weak: list) -> dict:
         overall = report.build(spoken, 0)["overall"]
         if overall is not None:
             row["speaking"]["overall"] = overall
+    if getattr(session, "defence", None) is not None:
+        row.setdefault("speaking", {"answers": len(spoken)})["cv_defence"] = session.defence
     return row
 
 

@@ -1,16 +1,18 @@
 """PrepAI prototype UI. No student login. Faculty set what is allowed per case (?faculty=1)."""
 import time
 import uuid
+from types import SimpleNamespace
 
 import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
-from modules import assessor, camera, faculty, guard, llm, mock_interviewer, policy, privacy, progress
+from modules import assessor, camera, faculty, griller_ui, guard, llm, mock_interviewer, policy, privacy, progress
 from modules import report, reports, ui, voice
 
 st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
 
 PROGRESS = "My progress"
+TABS = ["Interview questions", "🔥 Resume Griller"]
 IDLE_SECONDS = 30 * 60
 # label -> (module, picker label, how to list choices, intro, summary heading)
 MODULES = {
@@ -20,7 +22,7 @@ MODULES = {
                                  "A case interview in five steps: clarify, structure, data, math, synthesis.",
                                  "Coaching notes"),
     "Mock Interviewer": (mock_interviewer, "Interview type", mock_interviewer.list_prompts,
-                         "A behavioural or role-specific mock interview, or questions on your own résumé.",
+                         "A behavioural or role-specific mock interview, or a grilling on your own CV.",
                          "Coaching notes"),
 }
 STORED = ("**What is stored on the server:** date, module, case, a session id and a pseudonym; turn counts and "
@@ -42,8 +44,6 @@ VIDEO_RETENTION = ("**Before you record with the camera.** Your **video stays in
 
 
 def pretty(name: str) -> str:
-    if name == mock_interviewer.RESUME:
-        return "My résumé (grilling)"
     return name.replace("_", " ").capitalize()
 
 
@@ -201,37 +201,6 @@ def show_report(session, label: str):
     st.download_button("Download report", report.document(data, label), f"prepai_report_{session.session_id}.md")
 
 
-def paste_screen(key):
-    """Résumé grilling starts from pasted lines, previewed before anything is sent."""
-    text = st.text_area("Résumé lines", max_chars=6000, height=220, key="paste_resume")
-    confirmed = st.checkbox("I have removed my name, contact details and employer names")
-    if st.button("Start interview"):
-        if len(text.strip()) < 40 or not confirmed:
-            st.info("Paste at least a few lines" + ("." if confirmed else " and tick the box."))
-        else:
-            st.session_state.paste_pending = {"raw": text, "clean": guard.strip_instructions(privacy.redact(text)[0])}
-    pending = st.session_state.paste_pending
-    if not pending:
-        return
-    if privacy.looks_confidential(pending["raw"]):
-        st.warning(privacy.CONFIDENTIAL_WARNING)
-    st.markdown("**The model will see:**")
-    st.code(pending["clean"], language=None, wrap_lines=True)
-    if not st.button("Send this", type="primary"):
-        return
-    built = ask_model(lambda: mock_interviewer.build_resume_session(pending["clean"],
-                                                                    student_id=st.session_state.student_id))
-    if built is None:
-        return
-    reply = ask_model(lambda: built.open(built.kickoff))
-    if reply is None:
-        return
-    prepare(built).history.append(("assistant", reply))
-    st.session_state.sessions[key] = built
-    st.session_state.paste_pending = None
-    st.rerun()
-
-
 def show_progress():
     st.title("My progress")
     st.caption("Strengths and weak points from your sessions. There is no login: download the file to keep your "
@@ -258,8 +227,8 @@ def show_progress():
     st.table(rows)
     spoken = [{"date": r["date"], "module": r["module"], **r["speaking"]} for r in history if r.get("speaking")]
     if spoken:
-        st.subheader("Speaking, session by session")
-        st.caption("overall is out of 100; the rest are out of 5.")
+        st.subheader("Scores, session by session")
+        st.caption("overall and cv_defence are out of 100; the rest are out of 5.")
         st.table(spoken)
     st.write(f"Sessions recorded: {len(history)}")
     st.download_button("Download progress file", progress.export(history, st.session_state.student_id),
@@ -289,7 +258,7 @@ def reflection(session):
                 st.rerun()
 
 
-for name, value in (("progress", []), ("sessions", {}), ("paste_pending", None),
+for name, value in (("progress", []), ("sessions", {}), ("mock_section", TABS[0]),
                     ("student_id", uuid.uuid4().hex[:12])):
     st.session_state.setdefault(name, value)
 
@@ -309,10 +278,9 @@ if module_label == PROGRESS:
 else:
     mod, picker, list_choices, intro, summary_heading = MODULES[module_label]
 
+    grilling = mod is mock_interviewer and st.session_state.get("mock_tab", st.session_state.mock_section) == TABS[1]
     with st.sidebar:
-        choices = list_choices() + ([mock_interviewer.RESUME] if mod is mock_interviewer else [])
-        choice = st.selectbox(picker, choices, format_func=pretty)
-        pasted = choice == mock_interviewer.RESUME
+        choice = "cv" if grilling else st.selectbox(picker, list_choices(), format_func=pretty)
         allowed = policy.ALLOWED[policy.effective_mode(choice)] if mod is case_coach else set()
         start = st.button("Start new session")
         end = st.button("End session")
@@ -324,6 +292,10 @@ else:
 
     ui.header()
     st.write(intro)
+    if mod is mock_interviewer:
+        st.session_state.mock_section = st.radio(
+            "Mock interviewer section", TABS, index=TABS.index(st.session_state.mock_section), horizontal=True,
+            key="mock_tab", label_visibility="collapsed")
     if "model_answer" in allowed:
         st.warning("Faculty have allowed a model answer for this case. Do not submit it as your own work. "
                    "The session record will show that you used it.")
@@ -332,21 +304,25 @@ else:
     if not privacy.ner_available():
         st.error("Name detection is not installed, so only patterns and the employer list are being removed.")
 
+    if grilling:
+        griller_ui.page(SimpleNamespace(ask_model=ask_model, queue=queue, deliver=deliver, review=review, prepare=prepare,
+                                        voice_answer=voice_answer, finish=finish, show_report=show_report,
+                                        auto_end=auto_end, now=time.time), start, end)
+        st.stop()
+
     key = (module_label, choice)
     session = st.session_state.sessions.get(key)
     if start and session is not None:
         auto_end(key, session)
         del st.session_state.sessions[key]
         session = None
-    if session is None and not pasted:
+    if session is None:
         if not choice:
             st.info("No prompts found for this module.")
             st.stop()
-        session = prepare(mod.build_session(choice, student_id=st.session_state.student_id))
+        extra = {"focus": st.session_state.get("weak_areas", [])} if mod is mock_interviewer else {}
+        session = prepare(mod.build_session(choice, student_id=st.session_state.student_id, **extra))
         st.session_state.sessions[key] = session
-    if session is None:
-        paste_screen(key)
-        st.stop()
     session.last_active = time.time()
 
     if mod is mock_interviewer:

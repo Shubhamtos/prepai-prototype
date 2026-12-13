@@ -73,7 +73,7 @@ def test_spoken_answer_is_reviewed_after_the_preview(app):
     session = at.session_state.sessions[("Mock Interviewer", "behavioural")]
     assert [r for r, _ in session.history][-1] == "review" and session.speaking[0]["structure"] == 3
     at.sidebar.selectbox[0].select("My progress").run()
-    assert not at.exception and any(s.value.startswith("Speaking") for s in at.subheader)
+    assert not at.exception and any(s.value.startswith("Scores") for s in at.subheader)
 
 
 def test_speaking_scores_survive_the_signed_file():
@@ -89,7 +89,7 @@ def test_menu_has_one_interview_module_and_no_jd(app):
     options = at.sidebar.selectbox[0].options
     assert "Job Description Prep" not in options and "Résumé Grilling" not in options
     at.sidebar.selectbox[0].select("Mock Interviewer").run()
-    assert "My résumé (grilling)" in at.sidebar.selectbox[1].options
+    assert "🔥 Resume Griller" in at.radio(key="mock_tab").options
 
 
 def test_one_slip_does_not_lower_confidence():

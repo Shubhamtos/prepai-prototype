@@ -54,9 +54,35 @@ class _Chat:
         return _retry(lambda: self._chat.send_message(text))
 
 
-def _fake(expect: str, system: str) -> dict:
+_FAKE_QUESTIONS = ("What did you personally decide?", "What was the baseline before you started?",
+                   "Which alternative did you reject, and why?", "Who disagreed with you about it?",
+                   "Was that saving realised or only projected?", "How would this scale to another site?",
+                   "What broke first and how did you notice?", "Which assumption are you least sure of?",
+                   "Why should a business care about this?", "What would you do differently now?")
+
+
+def _fake_cv(expect: str, message: str) -> dict:
+    if expect == "ClaimMap":
+        ids = re.findall(r"^\[(L\d+)\]", message, re.M)
+        return {"claims": [{"line_id": i, "category": ("quantified", "project", "leadership")[n % 3],
+                            "why": "An interviewer will test this.", "relevance": 4, "impact": 4, "complexity": 3,
+                            "ownership": 4, "validation": 3, "support": 2,
+                            "opening_question": f"Explain what lies behind line {i}?"} for n, i in enumerate(ids[:6])]}
+    if expect == "GrillTurn":
+        allowed = re.search(r"^Allowed claim ids: (.+)$", message, re.M)
+        return {"quality": "partial", "claim_id": allowed.group(1).split(", ")[0] if allowed else "PROFILE",
+                "dimension": "ownership", "reaction": "Understood.",
+                "question": _FAKE_QUESTIONS[len(SENT) % len(_FAKE_QUESTIONS)]}
+    names = re.findall(r"never tested: (.+?)\. Suggest", message)
+    return {"criteria": [{"name": n, "score": 3, "reason": "Partly shown."} for n in names[0].split("; ")],
+            "wording": [], "practice_questions": ["What was your own part?"]}
+
+
+def _fake(expect: str, system: str, message: str = "") -> dict:
     codes = re.findall(r"^#{1,4}\s*([A-Z]\d+)\s*:", system, re.M) or ["R1"]
     a, b = codes[0], codes[-1]
+    if expect in ("ClaimMap", "GrillTurn", "Scorecard"):
+        return _fake_cv(expect, message)
     return {
         "CoachTurn": {"gap": "The success measure is not stated", "rubric_code": a, "reasoning": "No target is named.",
                       "question": "How will you know the entry worked?", "open_gaps": [a, b], "strength": "Clear decision."},
@@ -88,7 +114,7 @@ class _MockChat:
 
     def send_message(self, text):
         SENT.append(text)
-        return SimpleNamespace(text=MOCK_QUEUE.pop(0) if MOCK_QUEUE else json.dumps(_fake(self.expect, self.system)))
+        return SimpleNamespace(text=MOCK_QUEUE.pop(0) if MOCK_QUEUE else json.dumps(_fake(self.expect, self.system, text)))
 
 
 def get_chat(system: str, schema, temperature: float = 0.3):

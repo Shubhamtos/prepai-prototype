@@ -116,16 +116,8 @@ def test_prompts_ban_the_old_phrase_and_fix_the_margin():
 def test_every_module_is_logged(app):
     for label in ("Case Coach", "Case Interview Simulator", "Mock Interviewer"):
         send(app(label), "My answer about the work")
-    at = app("Mock Interviewer")
-    at.sidebar.selectbox[1].select("resume").run()
-    at.text_area[0].set_value("Led a team of four on a warehouse project and cut dispatch time.")
-    at.checkbox[0].check()
-    button(at, "Start interview").click().run()
-    button(at, "Send this").click().run()
-    send(at, "My answer")
     assert {e["module"] for e in store.events("turn")} == {
         "case_coach", "case_interview_simulator", "mock_interviewer"}
-    assert "pasted_resume" in {e["case_name"] for e in store.events("turn")}
 
 
 def test_arithmetic_is_checked_by_the_app():

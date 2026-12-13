@@ -82,3 +82,15 @@ sample draft, transcript download, star rating with comment. Changed on the way 
 - Scores and advice are worked out by rule from those measures. Weights and cut-offs are not validated.
 - Not analysed: pronunciation and accent, appearance or clothing, background objects, interrupting the
   interviewer (the interviewer is text), and the candidate's actual confidence.
+
+## Resume Griller (tab inside Mock Interviewer)
+- PDF or DOCX upload (or pasted text), review and correct each line, interviewer attention map, three manners,
+  six coverage options, an interview that adapts to each answer by text, voice or video, a CV Defence Scorecard,
+  and a practice plan with a "grill me again" round. Replaces the old paste-only résumé option.
+- Names and contacts are removed before the model sees the CV; employer names become [Org A], [Org B] unless the
+  candidate chooses to show them. The CV is held in session memory only and can be deleted with one button.
+- The app, not the model, sets ranking, difficulty and when to move on. A contradiction is reported only if both
+  quotes were really said or written; suggested wording cannot add a number.
+- Weak areas (names only, no CV text) are probed in the next Mock Interviewer session.
+- Not built: links to Project Storyteller (removed earlier at your request) and "Placement Readiness Intelligence"
+  (no such module exists; My progress holds the trend). Ranking is a heuristic and has not been validated.

@@ -22,7 +22,7 @@ _NAME_CUE = re.compile(
     r"([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)")
 # Words NER often mistakes for names or organisations.
 ALLOW = {w.lower() for w in (
-    "Case Story Sample Short Numbers Reflects PDF FreshCart kirana Kirana metro Metro tier dark capex AOV CAC LTV ROI ROE EBITDA EBIT KPI MECE SWOT STAR PESTLE GMV ARPU NPS SKU B2B B2C D2C FMCG IT HR MBA PGPM "
+    "SAP SMED OEE ERP CRM HANA S/4HANA Python SQL Tableau Excel Power BI Lean Six Sigma Green Black Belt Kaizen TPM B.E. B.Tech M.Tech BBA MBA PGPM SPJIMR Mechanical Electrical Civil Computer Science Engineering Operations Supply Chain Marketing Finance Manager Deputy Engineer Trainee Graduate Warehouse Dashboard Case Story Sample Short Numbers Reflects PDF FreshCart kirana Kirana metro Metro tier dark capex AOV CAC LTV ROI ROE EBITDA EBIT KPI MECE SWOT STAR PESTLE GMV ARPU NPS SKU B2B B2C D2C FMCG IT HR MBA PGPM "
     "SQL Excel Python Tableau PowerPoint PowerBI Agile Scrum Jira AI ML GenAI API UX UI SaaS CRM ERP India Indian "
     "Product Manager Operations Marketing Finance Sales Strategy Consulting Analyst Engineer Lead Intern Rs INR"
 ).split()} | {"power bi", "product management"}
