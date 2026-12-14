@@ -88,13 +88,13 @@ def side_panel(session):
         st.markdown(f'<div class="gap">{html.escape(last.gap)}</div>', unsafe_allow_html=True)
 
 
-def read_upload(name: str, data: bytes) -> str:
+def read_upload(name: str, data: bytes, pages: int = 10) -> str:
     """Text from a PDF with a text layer is read on the server. Returns "" if a model is needed."""
     if not name.lower().endswith(".pdf"):
         return ""
     from pypdf import PdfReader
 
-    text = "\n".join((page.extract_text() or "") for page in PdfReader(io.BytesIO(data)).pages[:10]).strip()
+    text = "\n".join((page.extract_text() or "") for page in PdfReader(io.BytesIO(data)).pages[:pages]).strip()
     return text if len(text) > 50 else ""
 
 

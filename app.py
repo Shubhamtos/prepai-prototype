@@ -99,6 +99,38 @@ def prepare(session):
     return session
 
 
+def own_case_form():
+    """Takes the student's own case. Only the redacted text is kept, in this browser session."""
+    st.subheader("Add your case")
+    st.caption("Paste the case, or upload a PDF with selectable text (first 30 pages). Names and employers are "
+               "removed, and the rest is sent to Google's Gemini service. The case is not saved on the server.")
+    up = st.file_uploader("Case PDF", type=["pdf"], max_upload_size=ui.MAX_UPLOAD_MB, key="case_pdf")
+    if up is not None and st.session_state.get("case_file") != up.file_id:
+        st.session_state.case_file = up.file_id
+        try:
+            text = ui.read_upload(up.name, up.getvalue(), pages=30)
+        except Exception:  # damaged or password-protected PDF
+            text = ""
+        if not text:
+            st.error("Couldn't read text from that PDF. Paste the case instead.")
+        else:
+            if len(text) > case_coach.MAX_CASE_CHARS:
+                st.warning("The case is long, so only the first part was taken. Check the box below.")
+            st.session_state.case_box = text[:case_coach.MAX_CASE_CHARS]
+    text = st.text_area("Case text", key="case_box", height=300, max_chars=case_coach.MAX_CASE_CHARS,
+                        placeholder="Paste the whole case here...")
+    agreed = st.checkbox("I am allowed to share this case with an AI service. It is not licensed or "
+                         "confidential material.", key="case_ok")
+    if st.button("Use this case", type="primary"):
+        if len(text.strip()) < 200:
+            st.info("Paste the case first: a few paragraphs at least.")
+        elif not agreed:
+            st.info("Tick the box to confirm you may share it.")
+        else:
+            st.session_state.own_case = privacy.redact(text.strip())[0]
+            st.rerun()
+
+
 def queue(session, text: str, spoken: dict = None):
     """Holds the redacted text until the student has seen exactly what will be sent."""
     clean, removed = privacy.redact(text)
@@ -426,6 +458,18 @@ else:
         st.stop()
 
     key = (module_label, choice)
+    case_text = ""
+    if mod is case_coach and choice == case_coach.OWN:
+        with st.sidebar:
+            if st.session_state.get("own_case") and st.button("Change case"):
+                if key in st.session_state.sessions:
+                    auto_end(key, st.session_state.sessions.pop(key))
+                del st.session_state["own_case"]
+                st.rerun()
+        case_text = st.session_state.get("own_case", "")
+        if not case_text:
+            own_case_form()
+            st.stop()
     session = st.session_state.sessions.get(key)
     if start and session is not None:
         auto_end(key, session)
@@ -438,6 +482,8 @@ else:
         if mod is mock_interviewer:
             built = interview.InterviewSession(choice, st.session_state.student_id,
                                                st.session_state.get("weak_areas", []))
+        elif mod is case_coach:
+            built = case_coach.build_session(choice, student_id=st.session_state.student_id, case_text=case_text)
         else:
             built = mod.build_session(choice, student_id=st.session_state.student_id)
         session = prepare(built)
@@ -470,7 +516,9 @@ else:
             coach_me, sample = st.columns(2)
             if coach_me.button("🚀 Get coaching", type="primary", disabled=not draft.strip()):
                 queue(session, draft.strip())
-            sample.button("✨ Try a sample draft", on_click=lambda: st.session_state.update({box: ui.sample_draft(choice)}))
+            if choice != case_coach.OWN:
+                sample.button("✨ Try a sample draft",
+                              on_click=lambda: st.session_state.update({box: ui.sample_draft(choice)}))
 
         for role, text in session.history:
             if role == "structure":
@@ -556,5 +604,9 @@ else:
             with st.expander("📋 Rubric"):
                 st.markdown("\n".join(f"- **{k}** {v}" for k, v in session.rubric.items()))
         if mod is case_coach:
-            with st.expander("📖 Faculty case summary"):
-                st.markdown(case_coach.load_case_knowledge(choice)["case_summary"])
+            if choice == case_coach.OWN:
+                with st.expander("📖 Your case"):
+                    st.text(case_text)
+            else:
+                with st.expander("📖 Faculty case summary"):
+                    st.markdown(case_coach.load_case_knowledge(choice)["case_summary"])

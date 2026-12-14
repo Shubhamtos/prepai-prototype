@@ -22,6 +22,7 @@
 # Changelog: integrity, reliability, UX and evidence
 
 ## Delivery confidence
+- Case Coach takes any case: paste it or upload a PDF under "Your own case"; general rubric, own grading switch.
 - Faculty area is in the Module menu; grading and model answers are on/off switches per case.
 - Mock Interviewer and Resume Griller show each answer rearranged into STAR, PREP or answer-first order, using only
   what the student said, with [blanks] for missing details. Case modules are unchanged.

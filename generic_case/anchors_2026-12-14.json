@@ -1,0 +1,37 @@
+{
+ "R1": {
+  "1": "No decision stated",
+  "2": "Decision named, no objective",
+  "3": "Decision and objective, success measure vague",
+  "4": "Decision, objective and a measurable success test",
+  "5": "All three, with a time frame and constraints"
+ },
+ "R2": {
+  "1": "Assertions treated as fact",
+  "2": "One assumption named, none tested",
+  "3": "Main assumptions named, few supported",
+  "4": "Main assumptions named and supported from the case",
+  "5": "All named, supported and sensitivity-tested"
+ },
+ "R3": {
+  "1": "No numbers",
+  "2": "Numbers quoted, not computed",
+  "3": "Some computation with errors or no sanity check",
+  "4": "The key figures computed correctly from case data",
+  "5": "Correct, sanity-checked, and tied to the decision"
+ },
+ "R4": {
+  "1": "No structure",
+  "2": "Framework named only",
+  "3": "Framework partly applied",
+  "4": "Framework applied to its main parts",
+  "5": "Framework tailored to this decision, parts linked"
+ },
+ "R5": {
+  "1": "No recommendation",
+  "2": "Recommendation without reasons",
+  "3": "Recommendation with reasons, risks thin",
+  "4": "Clear recommendation with risks and mitigations",
+  "5": "Plus next steps and what would change the decision"
+ }
+}
