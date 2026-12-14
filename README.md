@@ -51,3 +51,6 @@ See [docs/placement.md](docs/placement.md).
 ## Limits
 Redaction (patterns, employer list, spaCy names) misses some names. Voice recordings reach Google unredacted,
 after consent. Pasted text is filtered for instructions to the model, which cannot catch every wording.
+
+## AI Intelligence Centre
+Diagnosis, support, interventions and the student coach: see [docs/ai_intelligence.md](docs/ai_intelligence.md).

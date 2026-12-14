@@ -1,4 +1,4 @@
-"""PrepAI prototype UI. No student login. Faculty set what is allowed per case (?faculty=1)."""
+"""PrepAI prototype UI. No student login. Faculty set what is allowed per case in the Faculty area."""
 import time
 import uuid
 from types import SimpleNamespace
@@ -7,7 +7,7 @@ import streamlit as st
 
 from modules import case_coach, case_interview_simulator as sim
 from modules import assessor, camera, dashboard, faculty, griller_ui, guard, interview, llm, mock_interviewer, policy
-from modules import evaluator, office, records, rubrics, student_view
+from modules import evaluator, office, presence, records, restructure, rubrics, student_view
 from modules import griller
 from modules import privacy, progress, scorecard
 from modules import report, reports, ui, voice
@@ -16,6 +16,7 @@ st.set_page_config(page_title="PrepAI", page_icon="🎓", layout="wide")
 
 PROGRESS = "My progress"
 OFFICE = "Placement Office"
+FACULTY = "Faculty area"
 TABS = ["Interview questions", "🔥 Resume Griller"]
 IDLE_SECONDS = 30 * 60
 # label -> (module, picker label, how to list choices, intro, summary heading)
@@ -43,8 +44,9 @@ RETENTION = ("**Before you record.** The recording is sent to Google's Gemini se
              "with names removed, before it goes to the coach.")
 VIDEO_RETENTION = ("**Before you record with the camera.** Your **video stays in this browser**: it is never uploaded, "
                    "and it is gone when you refresh or close the page unless you download it. It is checked here for "
-                   "where you are facing, posture and hand position, and only those numbers reach PrepAI, which does "
-                   "not store them. The **sound** is sent to Google's Gemini service to be typed out, before any names "
+                   "where you are facing, facial movements such as smiling or tight brows, shoulder posture and hand "
+                   "movement, and only those numbers reach PrepAI, which does not store them. With your words and "
+                   "voice they give you a delivery confidence rating that only you see. The **sound** is sent to Google's Gemini service to be typed out, before any names "
                    "can be removed, so do not say any; on the free tier Google may keep it and use it to improve its "
                    "products. The analysis tool itself is downloaded from public Google and jsDelivr servers.")
 
@@ -92,6 +94,7 @@ def auto_end(key, session):
 def prepare(session):
     session.history, session.summary, session.pending, session.reflected = [], None, None, False
     session.speaking, session.ended = [], None
+    session.structured = []
     session.last_active = session.started = time.time()
     return session
 
@@ -128,15 +131,35 @@ def deliver(session, clean: str, spoken: dict = None, own_work: bool = True):
             text += "\n\n" + camera.describe(spoken["camera"])
         if spoken.get("audio_problems"):
             text += "\n\n**Sound:** " + ", ".join(spoken["audio_problems"]) + "."
+        rating = presence.assess([{**scores, "camera": spoken.get("camera"), "volume_fade": spoken.get("volume_fade"),
+                                   "audio_problems": spoken.get("audio_problems", [])}])
+        text += "\n\n" + presence.markdown(rating)
         if not realistic:
             session.history.insert(len(session.history) - 1, ("review", text))
         scores["audio_problems"] = spoken.get("audio_problems", [])
         scores["camera"] = spoken.get("camera")
+        scores["volume_fade"] = spoken.get("volume_fade")
         session.speaking.append(scores)
         # only the ratings are stored; camera numbers stay in this browser session
         session.log("speaking", **{k: scores[k] for k in ("structure", "relevance", "clarity", "fluency") if k in scores})
+    if assessed(session) and own_work and session.turn > counted:
+        with st.spinner("Structuring your answer..."):
+            better = restructure.build(question, clean)
+        if better:
+            session.structured.append((question, better))
+            if not realistic:  # a realistic interview shows nothing until the end
+                session.history.insert(len(session.history) - 1, ("structure", better))
     session.pending = None
     st.rerun()
+
+
+def show_structured(session):
+    """For realistic mode, where nothing was shown during the interview."""
+    if getattr(session, "realistic", False) and session.structured:
+        st.subheader("How your answers could be structured")
+        for question, text in session.structured:
+            with st.expander(question):
+                st.markdown(text)
 
 
 def review(session):
@@ -166,7 +189,7 @@ def spoken_answer(session, data: bytes, seen=False):
         st.info("No speech was heard. Record again.")
         return
     spoken = {"delivery": voice.delivery(text, voice.seconds(data), voice.long_pauses(data)),
-              "audio_problems": voice.audio_quality(data)}
+              "audio_problems": voice.audio_quality(data), "volume_fade": voice.volume_fade(data)}
     if seen is not False:
         spoken["camera"] = seen
     queue(session, text, spoken)
@@ -174,6 +197,8 @@ def spoken_answer(session, data: bytes, seen=False):
 
 
 def voice_answer(session):
+    with st.expander("🧭 How to come across in the real interview"):
+        st.markdown(presence.guide())
     with st.expander("🎙️ Answer by voice or video", expanded=st.session_state.get("voice_ok", False)):
         st.caption("After each spoken answer you get feedback; finishing the interview gives a full performance report. "
                    "The structure that fits the question is picked for you.")
@@ -237,6 +262,8 @@ def show_delivery(session):
     seen = [a["camera"] for a in session.speaking if a.get("camera")]
     if seen:
         st.markdown(camera.describe(seen[-1]))
+    st.markdown(presence.markdown(presence.assess(session.speaking)))
+    st.markdown(presence.comparison(session.speaking))
 
 
 def show_report(session, label: str):
@@ -256,7 +283,11 @@ def show_report(session, label: str):
             note = " (not counted in the overall score)" if name == "Non-verbal presentation" else ""
             st.progress(score / 100, text=f"{name}: {score}/100{note}")
     st.markdown(report.markdown(data))
-    st.download_button("Download report", report.document(data, label), f"prepai_report_{session.session_id}.md")
+    confidence = (presence.markdown(presence.assess(session.speaking)) + "\n\n"
+                  + presence.comparison(session.speaking))
+    st.markdown(confidence)
+    st.download_button("Download report", report.document(data, label) + "\n" + confidence + "\n",
+                       f"prepai_report_{session.session_id}.md")
 
 
 def show_progress():
@@ -340,7 +371,7 @@ if "faculty" in st.query_params:
     st.stop()
 
 with st.sidebar:
-    module_label = st.selectbox("Module", list(MODULES) + [PROGRESS, OFFICE])
+    module_label = st.selectbox("Module", list(MODULES) + [PROGRESS, OFFICE, FACULTY])
 
 for old_key, old in st.session_state.sessions.items():
     if time.time() - old.last_active > IDLE_SECONDS:
@@ -348,6 +379,8 @@ for old_key, old in st.session_state.sessions.items():
 
 if module_label == OFFICE:  # password protected; also reached at ?office=1
     office.page()
+elif module_label == FACULTY:  # password protected; also reached at ?faculty=1
+    faculty.page()
 elif module_label == PROGRESS:
     with st.sidebar:
         identify()
@@ -440,7 +473,10 @@ else:
             sample.button("✨ Try a sample draft", on_click=lambda: st.session_state.update({box: ui.sample_draft(choice)}))
 
         for role, text in session.history:
-            if role == "feedback":
+            if role == "structure":
+                with st.expander("🧩 How to structure that answer", expanded=True):
+                    st.markdown(text)
+            elif role == "feedback":
                 with st.expander("📝 Assessment of that answer", expanded=False):
                     st.markdown(text)
             elif role == "review":  # folded away in the case interview, so it doesn't break the flow
@@ -477,6 +513,7 @@ else:
                     scorecard.show(session.rules, session.report, session.turns, session.target_role, session.session_id)
                 if session.speaking:
                     show_delivery(session)
+                show_structured(session)
             else:
                 if session.speaking:
                     show_report(session, module_label)

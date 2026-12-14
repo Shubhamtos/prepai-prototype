@@ -21,6 +21,26 @@
 
 # Changelog: integrity, reliability, UX and evidence
 
+## Delivery confidence
+- Faculty area is in the Module menu; grading and model answers are on/off switches per case.
+- Mock Interviewer and Resume Griller show each answer rearranged into STAR, PREP or answer-first order, using only
+  what the student said, with [blanks] for missing details. Case modules are unchanged.
+- A guide to speech, hands, shoulders and facial expression in the interview, and a comparison in the report.
+- Camera answers also measure smiling, tight brows or lips, raised or swaying shoulders, leaning, crossed arms and
+  quick hand movements. Voice trailing off is measured from the sound.
+- A rating of how confident the delivery comes across (speech, voice, face and eyes, shoulders and hands), with
+  reasons. Shown to the student only; not stored, not part of any score, not sent to the Placement Office.
+- Ask PrepAI and My PrepAI Coach answers are now written by the model from the records.
+
+## AI Intelligence Centre
+
+- New Placement Office section: batch report, individual diagnosis, skill gaps, role readiness, support list,
+  learning plans, training interventions with before/after comparison, and Ask PrepAI.
+- Students get an AI summary, My PrepAI Coach, a plan they can tick off, and can state career goals.
+- Interviews now record practice/realistic mode and whether a question was a follow-up.
+- Roster accepts optional academics, expertise, achievements and goals columns.
+- See docs/ai_intelligence.md.
+
 ## Results
 "Offline" means pytest with a fake model. "Real" means gemini-3.5-flash-lite on synthetic text.
 

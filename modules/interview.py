@@ -33,7 +33,7 @@ def stored_record(result: dict, rubric: dict, keep_evidence: bool) -> dict:
             for k, d in result["dimensions"].items()}
     return {"rubric_id": rubric["id"], "version": rubric["version"], "category": result["category"],
             "difficulty": result["difficulty"], "score": result["score"], "coverage": result["coverage"],
-            "dimensions": dims}
+            "follow_up": bool(result.get("is_follow_up")), "dimensions": dims}
 
 
 class InterviewSession(common.Session):
@@ -87,7 +87,8 @@ class InterviewSession(common.Session):
         self.log("turn", turn_number=self.turn, rubric_criteria=[result["primary_competency"]],
                  category=result["category"])
         save(self.student_id, self.session_id, "question",
-             stored_record(result, self.rules, self.keep_evidence))
+             {**stored_record(result, self.rules, self.keep_evidence),
+              "mode": "realistic" if self.realistic else "practice"})
         return next_question
 
     def points(self, notes=None) -> tuple:

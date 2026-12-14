@@ -1,5 +1,6 @@
 """Camera answers. The browser keeps the video; the app receives the sound and a few counted numbers.
-The numbers describe what the camera saw. They are not a reading of emotion or confidence and carry no score."""
+The numbers describe what the camera saw. They are not a reading of emotion; presence.py rates how the delivery
+comes across from them."""
 import base64
 import binascii
 from pathlib import Path
@@ -50,6 +51,13 @@ class Seen(BaseModel):
     too_close_pct: _Percent = Field(None, ge=0, le=100)
     others_pct: _Percent = Field(None, ge=0, le=100)
     brightness: _Percent = Field(None, ge=0, le=255)
+    smile_pct: _Percent = Field(None, ge=0, le=100)
+    tense_face_pct: _Percent = Field(None, ge=0, le=100)
+    shoulder_sway: _Percent = Field(None, ge=0, le=100)
+    raised_shoulders_pct: _Percent = Field(None, ge=0, le=100)
+    lean_change_pct: _Percent = Field(None, ge=0, le=100)
+    arms_crossed_pct: _Percent = Field(None, ge=0, le=100)
+    fast_hands_pct: _Percent = Field(None, ge=0, le=100)
 
 
 def recorder(key: str):
@@ -113,6 +121,22 @@ def describe(seen: Optional[dict]) -> str:
         out.append("Your shoulders were tilted for much of the answer.")
     if value("hand_face_pct") > 15:
         out.append(f"A hand was near your face for about {value('hand_face_pct'):.0f}% of the answer.")
+    if value("shoulders_pct") >= 30:
+        if value("shoulder_sway") > 0.15:
+            out.append("Your shoulders moved or swayed a lot.")
+        if value("raised_shoulders_pct") > 25:
+            out.append(f"Your shoulders were raised for about {value('raised_shoulders_pct'):.0f}% of the answer.")
+        if value("lean_change_pct") > 30:
+            out.append("You leaned in and out noticeably.")
+        if value("arms_crossed_pct") > 20:
+            out.append(f"Your arms were crossed for about {value('arms_crossed_pct'):.0f}% of the answer.")
+    if seen.get("tense_face_pct") is not None:
+        out.append(f"Your brows or lips looked tight for about {value('tense_face_pct'):.0f}% of the answer."
+                   if value("tense_face_pct") > 20 else "Your face mostly looked relaxed.")
+        out.append(f"You smiled for about {value('smile_pct'):.0f}% of the answer." if value("smile_pct") >= 3
+                   else "You did not visibly smile. A brief one at the start can help.")
+    if value("fast_hands_pct") > 25:
+        out.append("Your hands often moved quickly. Slower, fewer gestures read as steadier.")
     if value("hands_seen_pct") > 20:
         out.append("Your hands were visible and gesturing." if value("hand_movement") > 0.3
                    else "Your hands were visible and mostly still.")

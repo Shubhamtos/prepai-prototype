@@ -100,10 +100,61 @@ class ModelAnswer(Strict):
         return v
 
 
+class Statement(Strict):
+    text: str = Field(min_length=3, description="one or two plain sentences")
+    cites: list[str] = Field(min_length=1, description="ids of the facts this rests on, e.g. F2")
+
+
+class Narrative(Strict):
+    statements: list[Statement] = Field(min_length=1, max_length=8)
+
+
+class Condition(Strict):
+    field: str
+    op: Literal["eq", "ne", "lt", "lte", "gt", "gte", "contains"]
+    value: str
+
+
+class DataQuery(Strict):
+    """What to fetch from the student table before answering."""
+    needs_students: bool = Field(description="false for advice or batch questions that need no student rows")
+    filters: list[Condition] = Field(default_factory=list, max_length=8, description="all must hold")
+    sort_by: str = ""
+    descending: bool = False
+    limit: int = Field(20, ge=1, le=100)
+    group_by: str = ""
+    show: list[str] = Field(default_factory=list, max_length=8, description="fields wanted in the answer")
+
+
+class DataAnswer(Strict):
+    answer: str = Field(min_length=3, description="direct answer and explanation, short markdown")
+    action: str = Field("", description="what to do next, or empty")
+
+
+class QueryPlan(Strict):
+    intent: str = Field(description="one of the listed intents, or unknown")
+    focus: str = Field("", description="a listed focus word, or empty")
+    second_focus: str = Field("", description="the weak area when the question contrasts two, or empty")
+    track: str = Field("", description="a listed career track id, or empty")
+    count: int = Field(0, ge=0, le=200)
+    days: int = Field(0, ge=0, le=730)
+
+
 class Part(Strict):
     name: str
     present: bool
     evidence: str = Field("", description="the student's own words that show it, copied exactly, or empty")
+
+
+class AnswerPart(Strict):
+    name: str
+    text: str = Field(min_length=2, description="first person, from the candidate's facts, with [blanks] for gaps")
+
+
+class StructuredAnswer(Strict):
+    framework: Literal["STAR", "PREP", "Pyramid", "None"]
+    parts: list[AnswerPart]
+    add: list[str] = Field(default_factory=list, description="up to three missing details to prepare")
 
 
 class SpeechReview(Strict):

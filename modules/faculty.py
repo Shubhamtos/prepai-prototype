@@ -1,4 +1,4 @@
-"""Faculty area, reached at ?faculty=1. Never listed in the student UI."""
+"""Faculty area: in the Module menu and at ?faculty=1, behind the faculty password."""
 import datetime as dt
 
 import streamlit as st
@@ -29,14 +29,22 @@ def _login() -> bool:
 
 
 def _policy_tab():
+    st.caption("Off by default. A change saves as soon as you flip a switch.")
     for case in case_coach.list_cases():
         current = policy.configured_mode(case)
-        chosen = st.selectbox(f"{case}: what students may get", policy.MODES,
-                              index=policy.MODES.index(current), key=f"mode_{case}")
-        if chosen != current:
-            policy.set_mode(case, chosen)
-            st.success("Saved.")
-    st.caption("model_answer also allows practice grades. Blackout windows force coaching_only.")
+        with st.container(border=True):
+            st.markdown(f"**{case.replace('_', ' ').capitalize()}**")
+            grade = st.toggle("Grading", value=current != "coaching_only", key=f"grade_{case}",
+                              help="Students can get a practice grade on their draft.")
+            answer = grade and st.toggle("Model answer too", value=current == "model_answer", key=f"answer_{case}",
+                                         help="Students can also ask for a model answer.")
+            chosen = "model_answer" if answer else "practice_grade" if grade else "coaching_only"
+            if chosen != current:
+                policy.set_mode(case, chosen)
+                st.success("Saved.")
+            if grade and policy.effective_mode(case) == "coaching_only":
+                st.warning("Switched off right now by a blackout window.")
+    st.caption("Blackout windows switch both off for their duration.")
 
 
 def _blackout_tab():

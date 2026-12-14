@@ -58,6 +58,9 @@ def session_record(session, module_label: str) -> str:
             if key in session.assists]
     statement = (f"PrepAI gave {' and '.join(used)} in this session. Declare this when you submit."
                  if used else "PrepAI asked questions and gave feedback. It did not write or grade any work.")
+    if getattr(session, "structured", None):
+        statement = ("PrepAI asked interview questions, scored the answers and rearranged the student's own words "
+                     "into an answer structure. It added no facts.")
     return "\n".join([
         "PrepAI session record (for your AI-use declaration)",
         f"Date: {common.today()}",

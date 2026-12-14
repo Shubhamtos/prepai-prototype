@@ -2,7 +2,7 @@
 other students."""
 import streamlit as st
 
-from modules import analytics, records, views
+from modules import ai_views, analytics, privacy, records, views
 
 
 def consent_box(sid: str):
@@ -22,15 +22,27 @@ def consent_box(sid: str):
 def show(sid: str):
     cfg = records.config()
     obs = records.live_observations(cfg, {sid})
+    person = records.student(sid)
+    if person:
+        with st.expander("My career goals"):
+            goals = st.text_area("What I am preparing for", person.get("goals", ""), max_chars=300, key=f"goals_{sid}")
+            if st.button("Save goals"):
+                records.set_goals(sid, privacy.redact(goals.strip())[0])
+                st.success("Saved.")
     if not obs:
         st.caption("Your skill profile appears here after an assessed interview or CV grilling. Enter your code in "
                    "the sidebar to keep it across visits.")
         return
-    person = records.student(sid) or {"id": sid, "name": "Me", "tracks": []}
+    person = person or {"id": sid, "name": "Me", "tracks": []}
     row = analytics.summary(dict(person, id=sid), obs, cfg)
     st.subheader("My skill dashboard")
-    performance, growth, plan, career = st.tabs(["My Performance", "My Progress", "My Preparation Plan",
-                                                 "My Career Readiness"])
+    summary, coach, performance, growth, plan, career = st.tabs(
+        ["AI Summary", "My PrepAI Coach", "My Performance", "My Progress", "My Preparation Plan",
+         "My Career Readiness"])
+    with summary:
+        ai_views.summary_tab(row, obs, cfg)
+    with coach:
+        ai_views.coach_tab(row, obs, cfg)
     with performance:
         views.overall(row, cfg)
         views.competencies(row, cfg, "s")
@@ -55,8 +67,7 @@ def show(sid: str):
         views.trend_section(row, cfg, "s")
         views.insight_section(row, cfg)
     with plan:
-        st.caption("Start with one or two items. Progress is measured against your own earlier attempts.")
-        views.table(analytics.roadmap(row, cfg))
+        ai_views.plan_tab(row, cfg)
         missing = [name for c, name in cfg["categories"].items() if row["categories"][c] is None]
         if missing:
             st.write("Still to be assessed: " + ", ".join(missing) + ".")

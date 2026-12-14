@@ -140,8 +140,8 @@ def markdown(data: dict) -> str:
     out += [f"| {name} | {value} |" for name, value in data["facts"].items()]
     if data["setup"]:
         out += ["", "**Setup**", bullets(data["setup"], "")]
-    out += ["", "Fluency and camera measures describe what was heard and seen. They do not measure how confident "
-            "you are. Accent, pronunciation, appearance and clothing are not judged."]
+    out += ["", "Fluency and camera measures describe what was heard and seen. They do not measure how you felt. "
+            "Accent, pronunciation, appearance and clothing are not judged."]
     return "\n".join(out)
 
 

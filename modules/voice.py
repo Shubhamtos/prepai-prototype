@@ -57,6 +57,19 @@ def _levels(audio: bytes) -> tuple:
     return loud, samples, True
 
 
+def volume_fade(audio: bytes):
+    """Loudness of the last third of the speech against the first third (1.0 = held). None if too short."""
+    loud = _levels(audio)[0]
+    if not loud:
+        return None
+    threshold = sorted(loud)[int(len(loud) * 0.9)] * 0.1
+    voiced = [v for v in loud if v > threshold]
+    third = len(voiced) // 3
+    if third < 10:  # under about three seconds of speech
+        return None
+    return round(sum(voiced[-third:]) / sum(voiced[:third]), 2)
+
+
 def long_pauses(audio: bytes) -> int:
     """Silences of PAUSE_SECONDS or more between stretches of speech. 0 if the audio can't be read."""
     loud = _levels(audio)[0]

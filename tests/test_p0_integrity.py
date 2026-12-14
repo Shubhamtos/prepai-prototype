@@ -86,3 +86,17 @@ def test_sample_material_is_not_mistaken_for_names():
     for path in [*sorted((ROOT / "eval" / "drafts").glob("*.md")), *sorted((ROOT / "test_harness" / "test_cases").glob("*.md"))]:
         text = path.read_text()
         assert privacy.redact(text) == (text, []), path.name
+
+
+def test_grading_switch_in_the_menu_turns_grading_on_and_off(app):
+    at = app("Faculty area")
+    assert not at.toggle  # nothing until the password
+    at.text_input[0].set_value("test-only-password")
+    at.button[0].click().run()
+    assert policy.configured_mode(CASE) == "coaching_only"
+    at.toggle(key=f"grade_{CASE}").set_value(True).run()
+    assert policy.configured_mode(CASE) == "practice_grade"
+    at.toggle(key=f"answer_{CASE}").set_value(True).run()
+    assert policy.configured_mode(CASE) == "model_answer"
+    at.toggle(key=f"grade_{CASE}").set_value(False).run()
+    assert policy.configured_mode(CASE) == "coaching_only" and not at.exception

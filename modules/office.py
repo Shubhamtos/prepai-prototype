@@ -5,9 +5,9 @@ import hmac
 
 import streamlit as st
 
-from modules import analytics, exports, faculty, policy, records, settings, views
+from modules import ai_views, analytics, exports, faculty, policy, records, settings, views
 
-PAGES = ["Batch Overview", "Student Performance", "Skill Gap Analysis", "Role-wise Readiness",
+PAGES = ["Batch Overview", "AI Intelligence Centre", "Student Performance", "Skill Gap Analysis", "Role-wise Readiness",
          "Student Segmentation", "Progress & Improvement", "Assessment Analytics", "Reports & Exports",
          "Competency & Rubric Settings"]
 SOURCES = ["Fictional sample batch", "Live data (consented students)"]
@@ -531,7 +531,7 @@ def settings_page(ctx):
         st.info("Rubric descriptions are edited by faculty.")
 
 
-DRAW = [overview, performance, gaps_page, roles, segments, progress_page, assessment_page, reports_page, settings_page]
+DRAW = [overview, ai_views.centre, performance, gaps_page, roles, segments, progress_page, assessment_page, reports_page, settings_page]
 
 
 def page():
@@ -553,7 +553,7 @@ def page():
         st.warning("Fictional sample data: 100 invented students. None of these figures describe real people.")
     if live and not people:
         st.info("No roster yet. Import one under Competency & Rubric Settings.")
-        if nav != PAGES[8]:
+        if nav != "Competency & Rubric Settings":
             return
     filters = _filters(people, obs, cfg)
     all_people, all_obs = _apply(people, obs, cfg, {**filters, "from": None, "to": None})

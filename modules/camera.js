@@ -30,6 +30,8 @@ function sample(models, video) {
     out.face = { yaw: Math.atan2(matrix[8], matrix[10]) * deg,
                  pitch: Math.asin(Math.max(-1, Math.min(1, -matrix[9]))) * deg,
                  eyesAway: shapes.some(c => /^eyeLook(In|Out|Up|Down)/.test(c.categoryName) && c.score > 0.6),
+                 smile: pair(shapes, "mouthSmile") > 0.4,
+                 tense: pair(shapes, "browDown") > 0.5 || pair(shapes, "mouthPress") > 0.5,
                  width: Math.max(...xs) - Math.min(...xs),
                  x: (Math.max(...xs) + Math.min(...xs)) / 2, y: (Math.max(...ys) + Math.min(...ys)) / 2 };
   }
@@ -41,10 +43,34 @@ function sample(models, video) {
     const hand = [15, 16, 19, 20].some(i => p[i].visibility > 0.5 &&
       Math.hypot((p[i].x - p[0].x) * w, (p[i].y - p[0].y) * h) < 0.7 * width);
     const wrists = [15, 16].filter(i => p[i].visibility > 0.5).map(i => [i, p[i].x * w / width, p[i].y * h / width]);
-    out.body = { tilt: Math.atan2(dy, dx) * 180 / Math.PI, hand, wrists };
+    // mid: where the shoulders are; neck: nose height above them (shrinks when shoulders are raised);
+    // span: shoulder width in the picture (grows when leaning in). All but span are in shoulder widths.
+    const mid = [(p[11].x + p[12].x) / 2 * w / width, (p[11].y + p[12].y) / 2 * h / width];
+    const neck = mid[1] - p[0].y * h / width;
+    // facing the camera, the left wrist is normally to the right of the right wrist in the picture
+    const both = p[15].visibility > 0.5 && p[16].visibility > 0.5;
+    out.body = { tilt: Math.atan2(dy, dx) * 180 / Math.PI, hand, wrists, mid, neck, span: width / w,
+                 crossed: both && p[15].x < p[16].x };
   }
   return out;
 }
+
+const pair = (shapes, name) => shapes.filter(c => c.categoryName.startsWith(name))
+  .reduce((sum, c) => sum + c.score / 2, 0);
+
+// Speeds between neighbouring samples, in shoulder widths per second.
+function speeds(samples, points) {
+  const out = [];
+  for (let i = 1; i < samples.length; i++) {
+    for (const [id, x, y] of points(samples[i])) {
+      const before = points(samples[i - 1]).find(w => w[0] === id);
+      if (before) out.push(Math.hypot(x - before[1], y - before[2]) * 1000 / STEP_MS);
+    }
+  }
+  return out;
+}
+
+const average = values => values.length ? Math.round(values.reduce((a, b) => a + b, 0) / values.length * 100) / 100 : null;
 
 function brightness(video) {
   const canvas = (brightness.canvas ||= Object.assign(document.createElement("canvas"), { width: 32, height: 24 }));
@@ -56,18 +82,6 @@ function brightness(video) {
   return sum / (px.length / 4);
 }
 
-// How far visible wrists travel, in shoulder widths per second.
-function gesture(samples) {
-  let moved = 0, pairs = 0;
-  for (let i = 1; i < samples.length; i++) {
-    for (const [id, x, y] of samples[i].body?.wrists ?? []) {
-      const before = samples[i - 1].body?.wrists.find(w => w[0] === id);
-      if (before) { moved += Math.hypot(x - before[1], y - before[2]); pairs++; }
-    }
-  }
-  return pairs ? Math.round(moved / pairs * 1000 / STEP_MS * 100) / 100 : null;
-}
-
 const median = values => values.length ? [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)] : 0;
 const percent = (part, whole) => whole ? Math.round(100 * part / whole) : null;
 
@@ -75,7 +89,10 @@ function summarise(samples, start) {
   const faces = samples.filter(s => s.face), bodies = samples.filter(s => s.body);
   const base = { yaw: median(start.filter(s => s.face).map(s => s.face.yaw)),
                  pitch: median(start.filter(s => s.face).map(s => s.face.pitch)),
-                 tilt: median(start.filter(s => s.body).map(s => s.body.tilt)) };
+                 tilt: median(start.filter(s => s.body).map(s => s.body.tilt)),
+                 neck: median(start.filter(s => s.body).map(s => s.body.neck)),
+                 span: median(start.filter(s => s.body).map(s => s.body.span)) };
+  const wrists = speeds(samples, s => s.body?.wrists ?? []);
   let moved = 0, pairs = 0;
   for (let i = 1; i < samples.length; i++) {
     const a = samples[i - 1].face, b = samples[i].face;
@@ -91,7 +108,15 @@ function summarise(samples, start) {
     tilted_pct: percent(bodies.filter(s => Math.abs(s.body.tilt - base.tilt) > 8).length, bodies.length),
     hand_face_pct: percent(bodies.filter(s => s.body.hand).length, bodies.length),
     hands_seen_pct: percent(bodies.filter(s => s.body.wrists.length).length, bodies.length),
-    hand_movement: gesture(samples),
+    hand_movement: average(wrists),
+    fast_hands_pct: percent(wrists.filter(v => v > 1.5).length, wrists.length),
+    arms_crossed_pct: percent(bodies.filter(s => s.body.crossed).length, bodies.length),
+    shoulder_sway: average(speeds(samples, s => s.body ? [[0, ...s.body.mid]] : [])),
+    raised_shoulders_pct: base.neck ? percent(bodies.filter(s => s.body.neck < 0.85 * base.neck).length, bodies.length) : null,
+    lean_change_pct: base.span ? percent(bodies.filter(s => Math.abs(s.body.span / base.span - 1) > 0.15).length,
+                                         bodies.length) : null,
+    smile_pct: percent(faces.filter(s => s.face.smile).length, faces.length),
+    tense_face_pct: percent(faces.filter(s => s.face.tense).length, faces.length),
     eyes_away_pct: percent(faces.filter(s => s.face.eyesAway).length, faces.length),
     off_centre_pct: percent(faces.filter(s => Math.abs(s.face.x - 0.5) > 0.2 || s.face.y > 0.65 || s.face.y < 0.2).length,
                             faces.length),

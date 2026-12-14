@@ -122,6 +122,7 @@ def summary(student: dict, obs: list, cfg: dict) -> dict:
     weak = [s for s, v in scored if v["score"] < cfg["settings"]["threshold"]]
     return {"id": student["id"], "name": student["name"], "roll_no": student.get("roll_no", ""),
             "batch": student.get("batch", ""), "specialisation": student.get("specialisation", ""),
+            "work_experience_years": student.get("work_experience_years", ""),
             "tracks": student.get("tracks", []), "track": track,
             "assessments": len({o["attempt"] for o in obs}),
             "index": index(_avg(list(cats.values()))), "categories": cats,

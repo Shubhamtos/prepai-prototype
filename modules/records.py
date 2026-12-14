@@ -11,7 +11,9 @@ from functools import lru_cache
 
 from modules import common, progress, rubrics, store
 
-ROSTER_COLUMNS = ["code", "name", "roll_no", "batch", "specialisation", "tracks", "work_experience_years"]
+ROSTER_COLUMNS = ["code", "name", "roll_no", "batch", "specialisation", "tracks", "work_experience_years",
+                  "academics", "expertise", "achievements", "goals"]
+PROFILE_TEXT = ["academics", "expertise", "achievements", "goals"]
 
 
 @lru_cache
@@ -63,6 +65,7 @@ def import_roster(data: bytes) -> list:
         sid = progress.student_id(code)
         record = {"name": name[:80], **{k: (row.get(k) or "").strip()[:60] for k in
                                         ("roll_no", "batch", "specialisation", "work_experience_years")},
+                  **{k: (row.get(k) or "").strip()[:300] for k in PROFILE_TEXT},
                   "tracks": chosen}
         store.query("DELETE FROM students WHERE student_id = ?", (sid,))
         store.query("INSERT INTO students VALUES (?,?)", (sid, json.dumps(record, ensure_ascii=False)))
@@ -79,6 +82,14 @@ def student(sid: str):
     return next((s for s in students() if s["id"] == sid), None)
 
 
+def set_goals(sid: str, goals: str) -> None:
+    person = student(sid)
+    if person:
+        person.pop("id")
+        store.query("UPDATE students SET data = ? WHERE student_id = ?",
+                    (json.dumps({**person, "goals": goals[:300]}, ensure_ascii=False), sid))
+
+
 def consented() -> set:
     return {r[0] for r in store.query("SELECT student_id FROM consents WHERE active = 1")}
 
@@ -90,8 +101,9 @@ def set_consent(sid: str, on: bool) -> None:
 
 def delete_student(sid: str) -> None:
     """Removes the roster entry, consent, scores and flags. Anonymous event counts keep only the pseudonym."""
-    for table in ("students", "consents", "assessments", "flags"):
+    for table in ("students", "consents", "assessments", "flags", "plan_done"):
         store.query(f"DELETE FROM {table} WHERE student_id = ?", (sid,))
+    store.query("DELETE FROM ai_reports WHERE subject = ?", (sid,))
 
 
 def purge_older_than(days: int) -> int:
@@ -108,9 +120,11 @@ MODULE_NAMES = {"resume": "Resume Griller"}
 def observations_from(attempt: dict, cfg: dict) -> list:
     """The one ingestion path. attempt = {student, attempt, date, module, rubric, version, difficulty,
     questions: [{dims: {dimension: {score, confidence, strength, improvement_area, evidence}}}]}.
-    A future assessment type only has to produce this shape and map its dimensions in skills.json."""
+    A future assessment type only has to produce this shape and map its dimensions in skills.json.
+    Optional: mode ("practice"/"realistic") on the attempt and follow_up (True/False) on each question."""
     found = {}
     asked = {}
+    split = {}
     for number, q in enumerate(attempt["questions"]):
         for dim, d in q["dims"].items():
             if d.get("score") is None:
@@ -118,9 +132,13 @@ def observations_from(attempt: dict, cfg: dict) -> list:
             for skill in cfg["sources"].get(dim, []):
                 found.setdefault(skill, []).append(d)
                 asked.setdefault(skill, set()).add(number)
+                if q.get("follow_up") is not None:
+                    split.setdefault((skill, bool(q["follow_up"])), []).append(d["score"])
     base = {k: attempt[k] for k in ("student", "attempt", "date", "module", "rubric", "version", "difficulty")}
     order = ["low", "medium", "high"]
-    return [{**base, "skill": skill, "score": round(sum(d["score"] for d in ds) / len(ds), 2), "questions": len(asked[skill]),
+    avg = lambda v: round(sum(v) / len(v), 2) if v else None
+    return [{**base, "skill": skill, "mode": attempt.get("mode"), "first": avg(split.get((skill, False))),
+             "followed": avg(split.get((skill, True))), "score": round(sum(d["score"] for d in ds) / len(ds), 2), "questions": len(asked[skill]),
              "confidence": order[min(order.index(d.get("confidence", "medium")) for d in ds)],
              "strength": next((d["strength"] for d in ds if d.get("strength")), ""),
              "improve": next((d["improvement_area"] for d in ds if d.get("improvement_area")), ""),
@@ -137,7 +155,8 @@ def _stored_attempts() -> list:
             "student": sid, "attempt": session, "date": date, "rubric": rubric, "version": version, "questions": [],
             "module": record.get("module") or MODULE_NAMES.get(rubric, "Mock Interviewer"),
             "difficulty": record.get("difficulty")})
-        a["questions"].append({"dims": record["dimensions"]})
+        a["mode"] = record.get("mode") or a.get("mode")
+        a["questions"].append({"dims": record["dimensions"], "follow_up": record.get("follow_up")})
     return list(out.values())
 
 
@@ -185,6 +204,53 @@ def log_access(role: str, action: str, sid: str = "") -> None:
 def access_log(limit: int = 200) -> list:
     rows = store.query("SELECT ts, role, action, student_id FROM access_log ORDER BY ts DESC LIMIT ?", (limit,))
     return [dict(zip(("time", "role", "action", "student"), r)) for r in rows]
+
+
+# ---- AI reports, practice plan and interventions ------------------------------
+def save_report(subject: str, kind: str, data_hash: str, model: str, data: dict) -> str:
+    """Every generation is kept, so an old report still shows the rubric and model versions it used."""
+    rid = secrets.token_hex(6)
+    store.query("INSERT INTO ai_reports VALUES (?,?,?,?,?,?,?,?)",
+                (rid, subject, kind, dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"), model, data_hash,
+                 "not reviewed", json.dumps(data, ensure_ascii=False)))
+    return rid
+
+
+def reports_for(subject: str, kind: str) -> list:
+    """Newest first."""
+    rows = store.query("SELECT id, created, model, data_hash, review, data FROM ai_reports WHERE subject = ? AND "
+                       "kind = ? ORDER BY created DESC", (subject, kind))
+    return [{"id": i, "created": c, "model": m, "data_hash": h, "review": r, **json.loads(d)}
+            for i, c, m, h, r, d in rows]
+
+
+def review_report(report_id: str, status: str) -> None:
+    store.query("UPDATE ai_reports SET review = ? WHERE id = ?", (status, report_id))
+
+
+def done_activities(sid: str) -> dict:
+    """{skill: date marked done}."""
+    return dict(store.query("SELECT skill_id, date FROM plan_done WHERE student_id = ?", (sid,)))
+
+
+def mark_done(sid: str, skill: str, done: bool) -> None:
+    store.query("DELETE FROM plan_done WHERE student_id = ? AND skill_id = ?", (sid, skill))
+    if done:
+        store.query("INSERT INTO plan_done VALUES (?,?,?)", (sid, skill, common.today()))
+
+
+def interventions(source: str) -> list:
+    """`source` keeps plans made against the fictional batch apart from live ones."""
+    rows = store.query("SELECT id, data FROM interventions WHERE source = ?", (source,))
+    return sorted((dict(json.loads(d), id=i) for i, d in rows), key=lambda x: x["date"])
+
+
+def save_intervention(source: str, data: dict, iid: str = None) -> str:
+    iid = iid or secrets.token_hex(6)
+    data = {k: v for k, v in data.items() if k != "id"}
+    store.query("DELETE FROM interventions WHERE id = ?", (iid,))
+    store.query("INSERT INTO interventions VALUES (?,?,?)", (iid, source, json.dumps(data, ensure_ascii=False)))
+    return iid
 
 
 # ---- fictional demonstration batch ------------------------------------------

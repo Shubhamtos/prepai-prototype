@@ -24,6 +24,10 @@ SCHEMA = (
     "CREATE TABLE IF NOT EXISTS consents (student_id TEXT PRIMARY KEY, date TEXT, active INTEGER)",
     "CREATE TABLE IF NOT EXISTS flags (id TEXT PRIMARY KEY, student_id TEXT, session_id TEXT, skill_id TEXT, "
     "note TEXT, status TEXT, date TEXT)",
+    "CREATE TABLE IF NOT EXISTS ai_reports (id TEXT PRIMARY KEY, subject TEXT, kind TEXT, created TEXT, model TEXT, "
+    "data_hash TEXT, review TEXT, data TEXT)",
+    "CREATE TABLE IF NOT EXISTS plan_done (student_id TEXT, skill_id TEXT, date TEXT)",
+    "CREATE TABLE IF NOT EXISTS interventions (id TEXT PRIMARY KEY, source TEXT, data TEXT)",
     "CREATE TABLE IF NOT EXISTS access_log (ts TEXT, role TEXT, action TEXT, student_id TEXT)",
     "CREATE TABLE IF NOT EXISTS placement_config (version INTEGER, created TEXT, note TEXT, data TEXT)",
     "CREATE INDEX IF NOT EXISTS assessments_student ON assessments (student_id, date)",

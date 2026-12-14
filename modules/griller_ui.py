@@ -164,6 +164,9 @@ def _history(session):
         if role == "review":
             with st.expander("🎙️ How that answer sounded", expanded=False):
                 st.markdown(text)
+        elif role == "structure":
+            with st.expander("🧩 How to structure that answer", expanded=False):
+                st.markdown(text)
         else:
             with st.chat_message(role):
                 st.markdown(text)

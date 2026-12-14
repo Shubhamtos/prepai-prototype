@@ -101,6 +101,16 @@ def _fake(expect: str, system: str, message: str = "") -> dict:
         return _fake_assessment(expect, system, message)
     if expect in ("ClaimMap", "GrillTurn", "Scorecard"):
         return _fake_cv(expect, message)
+    if expect == "Narrative":
+        first = re.search(r"^\[(F\d+)\] (.+)$", message, re.M)
+        return {"statements": [{"text": first.group(2)[:200], "cites": [first.group(1)]}]}
+    if expect == "StructuredAnswer":
+        return {"framework": "STAR", "parts": [{"name": n, "text": f"[{n.lower()}]"}
+                                               for n in ("Situation", "Task", "Action", "Result")]}
+    if expect == "DataQuery":
+        return {"needs_students": True, "sort_by": "skill_index", "limit": 5, "show": ["skill_index"]}
+    if expect == "DataAnswer":
+        return {"answer": "Offline sample answer.", "action": "Review the listed records."}
     return {
         "CoachTurn": {"gap": "The success measure is not stated", "rubric_code": a, "reasoning": "No target is named.",
                       "question": "How will you know the entry worked?", "open_gaps": [a, b], "strength": "Clear decision."},
